@@ -112,7 +112,10 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     if (!o || typeof o !== 'object' || d > 3) return '';
     for (const k of Object.keys(o)) {
       const v = o[k];
-      if (typeof v === 'string' && /image|photo|picture/i.test(k) && /^https:\/\/[\w.-]+(:\d+)?\//i.test(v)) return v;
+      if (/image|photo|picture/i.test(k)) {
+        const u = Array.isArray(v) ? v.find(x => typeof x === 'string' && /^https:\/\/[\w.-]+(:\d+)?\//i.test(x)) : v;
+        if (typeof u === 'string' && /^https:\/\/[\w.-]+(:\d+)?\//i.test(u)) return u;
+      }
       if (v && typeof v === 'object') { const r = findImg(v, d + 1); if (r) return r; }
     }
     return '';
@@ -121,6 +124,27 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   function build(resps, org) {
     const sk = { group: 0, hidden: 0, noPrice: 0, dup: 0, noCategory: 0 };
     const cat = new Map(), seen = new Set(), hosts = new Set();
+    // iiko tashqi menyu (haqiqiy javob): itemsGroups[].items[] = { productId, name, sizePrices:[{price,isDefault,sku,...}], menuItemId }
+    const walkGroups = r => {
+      for (const g of r.itemsGroups || []) {
+        const name = String(g.name || '').trim().slice(0, 30);
+        for (const it of g.items || []) {
+          const id = String(it.productId || it.id || '');
+          if (!id || !it.name) continue;
+          if (seen.has(id)) { sk.dup++; continue; }
+          if (it.isHidden) { sk.hidden++; continue; }
+          const sp = (it.sizePrices || []).filter(x => x && +x.price > 0);
+          const pick = sp.find(x => x.isDefault) || sp[0];
+          if (!pick) { sk.noPrice++; continue; }
+          if (!name) { sk.noCategory++; continue; }
+          seen.add(id);
+          const img = findImg(it);
+          if (img) hosts.add(new URL(img).origin);
+          if (!cat.has(name)) cat.set(name, []);
+          cat.get(name).push({ id, n: String(it.name).trim().slice(0, 60), c: name, p: Math.round(+pick.price), d: String(it.description || '').trim().slice(0, 300), a: 1, img, sz: '', pids: [id] });
+        }
+      }
+    };
     const walkProducts = r => {
       const catName = new Map((r.productCategories || []).map(c => [String(c.id), String(c.name || '').trim()]));
       const grp = new Map(); // productId -> guruh nomi
@@ -175,6 +199,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
         }
       };
       if (r.itemGroups || r.itemCategories) walk(r.itemGroups || r.itemCategories);
+      else if ((r.itemsGroups || []).some(g => Array.isArray(g.items) && g.items.some(x => x && typeof x === 'object'))) walkGroups(r);
       else if (Array.isArray(r.products)) walkProducts(r);
     }
     const cats = [], base = [];
