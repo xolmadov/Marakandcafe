@@ -100,9 +100,52 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     const l = (it.itemSizes || []).filter(x => x && !x.isHidden && priceOf(x, org) > 0);
     return l.find(x => x.isDefault) || l[0] || null;
   };
+  // Yangi model: { products[], productCategories[], itemsGroups[], modifiers[] } — maydonlar tolerant oʻqiladi
+  const findPrices = (o, d = 0, out = []) => {
+    if (!o || typeof o !== 'object' || d > 5) return out;
+    if (Array.isArray(o)) { o.forEach(x => findPrices(x, d + 1, out)); return out; }
+    if (typeof (o.price ?? o.currentPrice) === 'number') out.push(o);
+    for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') findPrices(o[k], d + 1, out);
+    return out;
+  };
+  const findImg = (o, d = 0) => {
+    if (!o || typeof o !== 'object' || d > 3) return '';
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (typeof v === 'string' && /image|photo|picture/i.test(k) && /^https:\/\/[\w.-]+(:\d+)?\//i.test(v)) return v;
+      if (v && typeof v === 'object') { const r = findImg(v, d + 1); if (r) return r; }
+    }
+    return '';
+  };
+  const idOf = x => String(x && typeof x === 'object' ? (x.id || x.productId || x.itemId || '') : x || '');
   function build(resps, org) {
-    const sk = { group: 0, hidden: 0, noPrice: 0, dup: 0 };
+    const sk = { group: 0, hidden: 0, noPrice: 0, dup: 0, noCategory: 0 };
     const cat = new Map(), seen = new Set(), hosts = new Set();
+    const walkProducts = r => {
+      const catName = new Map((r.productCategories || []).map(c => [String(c.id), String(c.name || '').trim()]));
+      const grp = new Map(); // productId -> guruh nomi
+      for (const g of r.itemsGroups || []) {
+        const gn = String(g.name || '').trim();
+        for (const k of ['items', 'itemIds', 'itemsIds', 'products', 'productIds', 'itemsId']) if (Array.isArray(g[k])) for (const x of g[k]) if (idOf(x)) grp.set(idOf(x), gn);
+      }
+      for (const p of r.products || []) {
+        const id = idOf(p);
+        if (!id || !p.name || /modifier/i.test(String(p.type || ''))) continue;
+        if (seen.has(id)) { sk.dup++; continue; }
+        if (p.isHidden || p.isDeleted || p.hidden) { sk.hidden++; continue; }
+        const all = findPrices(p), mine = all.filter(x => !x.organizationId || !org || x.organizationId === org);
+        const price = (mine.length ? mine : all).map(x => +(x.price ?? x.currentPrice)).find(v => v > 0) || 0;
+        if (!price) { sk.noPrice++; continue; }
+        const cn = grp.get(id) || catName.get(String(p.productCategoryId || p.categoryId || p.itemsGroupId || p.groupId || '')) || String(p.categoryName || p.groupName || '').trim();
+        if (!cn) { sk.noCategory++; continue; }
+        seen.add(id);
+        const name = cn.slice(0, 30), img = findImg(p);
+        if (img) hosts.add(new URL(img).origin);
+        const sz = ((p.sizes || p.itemSizes || [])[0] || {});
+        if (!cat.has(name)) cat.set(name, []);
+        cat.get(name).push({ id, n: String(p.name).trim().slice(0, 60), c: name, p: Math.round(price), d: String(p.description || '').trim().slice(0, 300), a: 1, img, sz: '', pids: [...new Set([id, p.productId && String(p.productId), sz.sku && String(sz.sku)].filter(Boolean))] });
+      }
+    };
     for (const r of resps) {
       const pid = new Map(); // SKU -> productId (stop-list productId bilan ishlaydi)
       for (const p of r.products || []) if (p && p.sku && (p.id || p.productId)) pid.set(String(p.sku), String(p.id || p.productId));
@@ -131,7 +174,8 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
           walk(g.itemGroups);
         }
       };
-      walk(r.itemGroups || r.itemCategories);
+      if (r.itemGroups || r.itemCategories) walk(r.itemGroups || r.itemCategories);
+      else if (Array.isArray(r.products)) walkProducts(r);
     }
     const cats = [], base = [];
     for (const [name, items] of cat) if (items.length) { cats.push(name); base.push(...items); }
@@ -170,7 +214,10 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       resps.push(r);
     }
     const r = build(resps, org);
-    if (!r.base.length) throw new Error(`iiko menyusida taom topilmadi (menyular: ${list.length}, javob kalitlari: ${Object.keys(resps[0] || {}).join(',')})`);
+    if (!r.base.length) {
+      const x = resps[0] || {}, sm = o => JSON.stringify(o === undefined ? null : o).slice(0, 450);
+      throw new Error(`iiko menyusida taom topilmadi (kalitlar: ${Object.keys(x).join(',')}; products: ${(x.products || []).length}; tashlandi: ${JSON.stringify(r.sk)}; product[0]: ${sm((x.products || [])[0])}; itemsGroups[0]: ${sm((x.itemsGroups || [])[0])}; productCategories[0]: ${sm((x.productCategories || [])[0])})`);
+    }
     S.base = r.base; S.cats = r.cats; S.skipped = r.sk; S.imgHosts = r.hosts; S.menus = list.length;
     S.menuAt = Date.now();
     apply();
@@ -196,7 +243,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   // ---------- Rejalashtirish ----------
   const busy = { m: false, s: false };
   const fail = (what, e) => {
-    const msg = `${what}: ${String(e.message).slice(0, 700)}`;
+    const msg = `${what}: ${String(e.message).slice(0, 1800)}`;
     if (msg !== S.err) log.error('iiko xatosi —', msg);
     S.err = msg; S.errAt = Date.now();
   };
