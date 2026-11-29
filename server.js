@@ -11,7 +11,7 @@ const KEEP=E.ORDER_KEEP_DAYS!==undefined&&E.ORDER_KEEP_DAYS!==''?Math.max(0,+E.O
 const PURL=(E.PUBLIC_URL||E.RENDER_EXTERNAL_URL||'').trim().replace(/\/+$/,''),WA=/^https:\/\//.test(PURL)?PURL:'';
 const CH_A=String(E.CHAT_ID||''),CH_C=E.COURIER_CHAT_ID&&String(E.COURIER_CHAT_ID)!==CH_A?String(E.COURIER_CHAT_ID):'';
 const TZ=5*36e5,dkey=t=>new Date(t+TZ).toISOString().slice(0,10); // Toshkent kuni (UTC+5)
-const CSP=(n,fa)=>["default-src 'self'","script-src 'self' 'nonce-"+n+"' https://cdnjs.cloudflare.com https://api-maps.yandex.ru https://yastatic.net https://telegram.org blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://yastatic.net","font-src 'self' https://fonts.gstatic.com https://yastatic.net data:","img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://api.maptiler.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.maps.yandex.net https://*.yandex.net https://*.yandex.ru https://yastatic.net"+(SB?' https://*.supabase.co':''),"connect-src 'self' https://nominatim.openstreetmap.org https://api-maps.yandex.ru https://*.maps.yandex.net https://*.yandex.net https://*.yandex.ru https://yandex.ru","worker-src blob:","frame-src 'none'","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors "+(fa?"'self' https://web.telegram.org https://*.telegram.org https://telegram.org":"'none'")].join('; ');
+const CSP=(n,fa)=>["default-src 'self'","script-src 'self' 'nonce-"+n+"' https://cdnjs.cloudflare.com https://api-maps.yandex.ru https://yastatic.net https://telegram.org blob:","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://yastatic.net","font-src 'self' https://fonts.gstatic.com https://yastatic.net data:","img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://api.maptiler.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.maps.yandex.net https://*.yandex.net https://*.yandex.ru https://yastatic.net"+(SB?' https://*.supabase.co':'')+(IK.on&&IK.imgOrigins().length?' '+IK.imgOrigins().join(' '):''),"connect-src 'self' https://nominatim.openstreetmap.org https://api-maps.yandex.ru https://*.maps.yandex.net https://*.yandex.net https://*.yandex.ru https://yandex.ru","worker-src blob:","frame-src 'none'","object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors "+(fa?"'self' https://web.telegram.org https://*.telegram.org https://telegram.org":"'none'")].join('; ');
 const cl=(s,n)=>String(s??'').trim().slice(0,n),h=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const PLOV='https://commons.wikimedia.org/wiki/Special:FilePath/Samarkan_Pilaf.jpg?width=700';
 const seedMenu=[
@@ -192,6 +192,12 @@ function statsRange(from,to){
 }
 const saveLocal=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)};
 const saveK=async k=>{if(SB)await sbPut(k,db[k]);else saveLocal()};
+// ---- iiko Cloud API (menyu + stop-list). IIKO_APP_ID, IIKO_CLIENT_SECRET, IIKO_API_KEY berilsa yoqiladi ----
+const IKF=path.join(DIR,'iiko-cache.json');
+const IK=require('./iiko')({env:E,persist:{
+  load:async()=>{if(SB){const r=await sbFetch(`${SB.u}/rest/v1/kv?select=value&key=eq.iiko`,{headers:sbh()}),a=await r.json();return a[0]&&a[0].value||null}try{return JSON.parse(fs.readFileSync(IKF,'utf8'))}catch{return null}},
+  save:async v=>{if(SB)await sbPut('iiko',v);else{fs.writeFileSync(IKF+'.tmp',JSON.stringify(v));fs.renameSync(IKF+'.tmp',IKF)}}}});
+const menuSrc=()=>IK.on?IK.menu():db.menu,catsSrc=()=>IK.on?IK.cats():db.cats;
 const saveOrder=async o=>{if(SB)await sbPut('order:'+o.id,o);else saveLocal()};
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const IMG=new RegExp('^(/img/[\\w-]+\\.jpg|/photos/[\\w-]+\\.jpg|https://commons\\.wikimedia\\.org/wiki/Special:FilePath/[\\w%.\\-]+(\\?width=\\d+)?'+(SB?'|'+esc(SB.u)+'/storage/v1/object/public/'+esc(SB.b)+'/[\\w-]+\\.jpg':'')+')$');
@@ -478,8 +484,8 @@ const server=http.createServer(async(req,res)=>{try{
     if(m=u.match(/^\/photos\/([\w-]+\.jpg)$/))return sendFile(res,path.join(PUB,'photos',m[1]),'image/jpeg',{'cache-control':'public, max-age=604800'});
     if(!SB&&(m=u.match(/^\/img\/([\w-]+\.jpg)$/)))return sendFile(res,path.join(UP,m[1]),'image/jpeg',{'cache-control':'public, max-age=2592000'});
     if(u==='/api/cfg')return send(res,200,cfgPub());
-    if(u==='/api/menu')return send(res,200,db.menu.filter(x=>x.a));
-    if(u==='/api/cats')return send(res,200,db.cats);
+    if(u==='/api/menu')return send(res,200,menuSrc().filter(x=>x.a));
+    if(u==='/api/cats')return send(res,200,catsSrc());
     if(u==='/api/slides')return send(res,200,db.slides.filter(x=>x.a));
     if(u==='/api/gallery')return send(res,200,db.gallery);
     if(u==='/api/about')return send(res,200,db.about);
@@ -503,7 +509,7 @@ const server=http.createServer(async(req,res)=>{try{
       if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});
       const l=Object.values(db.users).sort((a,b)=>b.t1-a.t1);return send(res,200,{total:l.length,users:l.slice(0,500)});
     }
-    if(u==='/api/admin/data')return authed(req)?send(res,200,{menu:db.menu,cats:db.cats,settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
+    if(u==='/api/admin/data')return authed(req)?send(res,200,{menu:menuSrc(),cats:catsSrc(),iiko:IK.on?IK.status():null,settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
@@ -529,8 +535,9 @@ const server=http.createServer(async(req,res)=>{try{
     if(b.hp)return send(res,200,{id:0});
     const now=Date.now(),L=(ordT.get(ip)||[]).filter(t=>now-t<6e5);
     if(L.length>=6)return send(res,429,{error:'Juda koʻp buyurtma. Birozdan keyin urinib koʻring'});
-    const items=[];let total=0;
-    for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=db.menu.find(x=>x.id===it.id&&x.a),q=Math.floor(+it.q);if(m&&q>=1&&q<=50){items.push({n:m.n,q,p:m.p});total+=m.p*q}}
+    const items=[],gone=[];let total=0;
+    for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=IK.on?IK.find(it.id):db.menu.find(x=>x.id===it.id&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({n:m.n,q,p:m.p});total+=m.p*q}}
+    if(gone.length)return send(res,400,{error:'Hozir tugagan: '+gone.join(', ')+'. Ularni savatdan olib tashlang'});
     const name=cl(b.name,60),addr=cl(b.addr,260)||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
     if(!items.length)return send(res,400,{error:'Savat boʻsh yoki taomlar mavjud emas'});
     if(!name)return send(res,400,{error:'Ismingizni kiriting'});
@@ -560,6 +567,8 @@ const server=http.createServer(async(req,res)=>{try{
   if(u==='/api/admin/logout')return send(res,200,{ok:1},{'set-cookie':'s=; Path=/; HttpOnly; Max-Age=0'});
   if(u==='/api/admin/status'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});if(!Number.isInteger(b.st)||b.st<0||b.st>4)return send(res,400,{error:'Holat notoʻgʻri'});if(b.st!==o.st){const k=panelSet(o,b.st);await after(o,k)}return send(res,200,{ok:1})}
   if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});o.tg=await tg(o);try{await saveOrder(o)}catch(e){return fail(res,e)}return send(res,200,{ok:o.tg})}
+  if(u==='/api/admin/iiko-sync'){if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});return send(res,200,{ok:1,iiko:await IK.refresh()})}
+  if(u==='/api/admin/menu'&&IK.on)return send(res,409,{error:'Menyu iiko orqali boshqariladi. Taom, narx va stopni iiko da oʻzgartiring'});
   if(u==='/api/admin/menu'&&Array.isArray(b.menu)){
     const items=b.menu.slice(0,300).map(cleanMenu).filter(m=>m.n&&m.p>0),cats=cleanCats(b.cats);
     for(const m of items)if(!cats.includes(m.c))cats.push(m.c); // kategoriyasi roʻyxatda yoʻq taom yoʻqolmasin
@@ -620,6 +629,7 @@ async function boot(){
   if(/^https:\/\//.test(E.RENDER_EXTERNAL_URL||''))setInterval(()=>fetch(E.RENDER_EXTERNAL_URL.replace(/\/+$/,'')+'/healthz',{signal:AbortSignal.timeout(15000)}).catch(()=>{}),10*6e4).unref();
   // Supabase bepul loyihasi 1 hafta harakatsiz qolsa pauza boʻladi: kuniga ikki marta yengil soʻrov yuboramiz
   if(SB)setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()},1).catch(()=>{}),12*36e5).unref();
-  server.listen(PORT,()=>{console.log('Marakand: http://localhost:'+PORT,'| admin:',AP,'| maʼlumot:',SB?'Supabase':'mahalliy fayl');if(!PASS)console.warn('DIQQAT: ADMIN_PASSWORD berilmagan, admin kirish ishlamaydi');else if(PASS.length<10)console.warn('DIQQAT: ADMIN_PASSWORD juda qisqa (kamida 10 belgi boʻlsin)');if(!E.SECRET)console.warn('DIQQAT: SECRET berilmagan. Server qayta yonganda admin qayta kirishi kerak boʻladi');if(!tgOn())console.warn('Eslatma: BOT_TOKEN/CHAT_ID yoʻq, buyurtmalar Telegramga yuborilmaydi');else{if(!CH_C)console.warn('Eslatma: COURIER_CHAT_ID yoʻq, kuryerlar chati ishlatilmaydi');if(!WA)console.warn('Eslatma: PUBLIC_URL (https) yoʻq: bot polling rejimida ishlaydi va Mini App tugmasi oʻrnatilmaydi. Mahalliy sinov uchun alohida test bot tokenidan foydalaning, chunki polling ishlayotgan serverning webhookini oʻchiradi')}tgStart()});
+  IK.start().catch(e=>console.error('iiko ishga tushmadi:',e.message));
+  server.listen(PORT,()=>{console.log('Marakand: http://localhost:'+PORT,'| admin:',AP,'| maʼlumot:',SB?'Supabase':'mahalliy fayl');if(!PASS)console.warn('DIQQAT: ADMIN_PASSWORD berilmagan, admin kirish ishlamaydi');else if(PASS.length<10)console.warn('DIQQAT: ADMIN_PASSWORD juda qisqa (kamida 10 belgi boʻlsin)');if(IK.on)console.log('iiko: yoqilgan (menyu va stop-list iiko dan olinadi)');else console.warn('Eslatma: IIKO_* berilmagan, menyu admin paneldagi maʼlumotdan olinadi');if(!E.SECRET)console.warn('DIQQAT: SECRET berilmagan. Server qayta yonganda admin qayta kirishi kerak boʻladi');if(!tgOn())console.warn('Eslatma: BOT_TOKEN/CHAT_ID yoʻq, buyurtmalar Telegramga yuborilmaydi');else{if(!CH_C)console.warn('Eslatma: COURIER_CHAT_ID yoʻq, kuryerlar chati ishlatilmaydi');if(!WA)console.warn('Eslatma: PUBLIC_URL (https) yoʻq: bot polling rejimida ishlaydi va Mini App tugmasi oʻrnatilmaydi. Mahalliy sinov uchun alohida test bot tokenidan foydalaning, chunki polling ishlayotgan serverning webhookini oʻchiradi')}tgStart()});
 }
 boot();
