@@ -326,6 +326,8 @@ body{padding-bottom:var(--dockh)}
 .sm{margin:16px 0 4px;padding:12px 14px;border:1px solid #ffffff1c;border-radius:12px;font-size:14px;color:var(--mut);display:grid;gap:8px}.sm div{display:flex;justify-content:space-between;gap:12px}.sm div[hidden]{display:none}.sm b{color:var(--cr)}
 .dq{margin:6px 0 0;font-size:13px;line-height:1.5}.dq .bad{color:var(--r)}.dq[hidden]{display:none}
 .mnw{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#d6a84f22;color:#ecd08a;font-size:14px;line-height:1.5}.mnw b{color:#fff}
+
+.pp.sold{background:#ffffff14;color:var(--mut);box-shadow:none;cursor:not-allowed}.pc.sold .pi{opacity:.45;filter:grayscale(.6)}.pc.sold .pn{opacity:.6}
 </style>
 </head>
 <body>
@@ -407,15 +409,15 @@ const CSPV=[];document.addEventListener('securitypolicyviolation',e=>{CSPV.push(
 let Q={idle:1},qT=0,qSeq=0,cfgT=0,pick=null,padr=''; // Q: yetkazish narxi holati
 try{cart=JSON.parse(localStorage.getItem('mc')||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem('mc',JSON.stringify(cart))}catch(e){}};
-const by=id=>menu.find(m=>m.id==id),ids=()=>Object.keys(cart).filter(by);
+const by=id=>menu.find(m=>m.id==id),ids=()=>Object.keys(cart).filter(i=>{const m=by(i);return m&&!m.stop});
 const tot=()=>ids().reduce((s,i)=>s+by(i).p*cart[i],0),cnt=()=>ids().reduce((s,i)=>s+cart[i],0);
 /* ---- menyu: kategoriya qatorlari, kategoriya sahifasi, savatcha va buyurtma sahifalari ---- */
 let CATS=[],pages=[],pageH={},hpush=0,popping=false,tick=0;
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const SL=SVG('<path d="m15 6-6 6 6 6"/>',2),SR=SVG('<path d="m9 6 6 6-6 6"/>',2);
-const pctl=m=>cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp" data-i="${m.id}">${m.p.toLocaleString('ru-RU')} soʻm</button>`;
+const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp" data-i="${m.id}">${m.p.toLocaleString('ru-RU')} soʻm</button>`;
 const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(m.n)}" loading="lazy" decoding="async" data-m="${esc(m.n.trim().charAt(0).toUpperCase())}">`:mono(m);
-const pcard=m=>`<div class="pc"><div class="pi" data-open="${m.id}">${pimg(m)}</div><div class="pn" data-open="${m.id}">${esc(m.n)}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
+const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div><div class="pn" data-open="${m.id}">${esc(m.n)}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
 function drawMenu(){
   const have=new Set(menu.map(m=>m.c));CATS=[...ORD.filter(c=>have.has(c)),...[...have].filter(c=>!ORD.includes(c))];
   $('cats').innerHTML=`<button class="ct on" data-home>Hammasi</button>`+CATS.map(c=>`<button class="ct" data-c="${esc(c)}">${esc(c)}</button>`).join('');
@@ -695,13 +697,13 @@ $('go').onclick=async()=>{
   if(!pick){$('er').textContent='Yetkazish manzilini xaritadan tanlang';const ad=$('adr');ad.scrollIntoView({block:'center',behavior:'smooth'});ad.classList.add('shk');setTimeout(()=>ad.classList.remove('shk'),600);return}
   const ex=[['fe','kirish'],['ff','qavat'],['fk','xona']].map(([i,t])=>$(i).value.trim()&&$(i).value.trim()+'-'+t).filter(Boolean).join(', '),adr=[(padr||'Xaritada belgilangan nuqta').slice(0,170),ex].filter(Boolean).join(', ');
   b.disabled=true;
-  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',lat:pick?pick.lat:null,lng:pick?pick.lng:null,items:ids().map(i=>({id:+i,q:cart[i]}))};
+  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',lat:pick?pick.lat:null,lng:pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
   const snap={phone:o.phone.trim(),addr:o.addr.trim(),total:tot(),items:ids().map(i=>({n:by(i).n,q:cart[i],p:by(i).p}))};
   try{
     const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json',...tgH()},body:JSON.stringify(o)});
     const d=await r.json();if(!r.ok)throw new Error(d.error||'Xatolik');
     Object.assign(snap,{total:d.total,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT){hap();loadMy()}
-  }catch(e){$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
+  }catch(e){reloadMenu();$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
   b.disabled=false;
 };
 /* ====== Telegram Mini App: profil, "Mening buyurtmalarim", jonli holat ====== */
@@ -781,6 +783,26 @@ function buildAbout(a){const ab=$('abox'),img=a&&a.img;ab.className='ab'+(img?''
 fetch('/api/about').then(r=>r.json()).then(buildAbout).catch(()=>buildAbout(null));
 fetch('/api/gallery').then(r=>r.json()).then(buildGallery).catch(()=>buildGallery([]));
 Promise.all([fetch('/api/menu').then(r=>r.json()),fetch('/api/cats').then(r=>r.json()).catch(()=>[])]).then(([m,c])=>{menu=m;ORD=Array.isArray(c)?c:[];draw()}).catch(()=>{$('sections').innerHTML='<p class="mut">Menyu yuklanmadi. Sahifani yangilang.</p>'});
+/* menyu va stop-listni avtomatik yangilash: sahifa ochiq boʻlsa har 60 soniyada */
+let rmBusy=false;
+async function reloadMenu(){
+  if(rmBusy)return;rmBusy=true;
+  try{
+    const[m,c]=await Promise.all([fetch('/api/menu',{cache:'no-store'}).then(r=>r.json()),fetch('/api/cats',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)]);
+    if(!Array.isArray(m))return;
+    const key=x=>[x.id,x.n,x.c,x.p,x.img||''].join('|');
+    if(m.length!==menu.length||m.some((x,i)=>key(x)!==key(menu[i]))){menu=m;if(Array.isArray(c))ORD=c;draw();return}
+    let ch=false;
+    m.forEach((x,i)=>{
+      if(!!x.stop===!!menu[i].stop)return;
+      ch=true;menu[i].stop=x.stop;
+      document.querySelectorAll('.pb[data-id="'+x.id+'"]').forEach(el=>{el.innerHTML=pctl(menu[i]);const pc=el.closest('.pc');if(pc)pc.classList.toggle('sold',!!x.stop)});
+    });
+    if(ch)drawCart();
+  }catch(e){}finally{rmBusy=false}
+}
+setInterval(()=>{if(!document.hidden)reloadMenu()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reloadMenu()});
 </script>
 </body>
 </html>
