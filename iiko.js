@@ -152,7 +152,23 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     const list = fixed ? [{ id: fixed }] : ((await call('/api/2/menu', {})).externalMenus || []);
     if (!list.length) throw new Error('iiko: tashqi menyu (External menu) topilmadi. iikoWeb da tashqi menyu yaratib, Marakand kafesiga ulang');
     const pc = (E.IIKO_PRICE_CATEGORY_ID || '').trim(), resps = [];
-    for (const m of list) resps.push(await call('/api/menu/v3/by_id', { externalMenuId: m.id, organizationIds: [org], ...(pc ? { priceCategoryId: pc } : {}) }));
+    for (const m of list) {
+      // v3 soʻrov shakli aniq hujjatlanmagan: 400 boʻlsa, boshqa variantlarni (organizationId / raqamli id) sinaymiz
+      const ids = /^\d+$/.test(String(m.id)) ? [m.id, +m.id] : [m.id];
+      const orgs = [{ organizationId: org }, { organizationIds: [org] }]; // v3 organizationId talab qiladi (iiko javobi bilan tasdiqlangan)
+      let r = null;
+      const errs = [];
+      outer: for (const id of ids) for (const o of orgs) {
+        try { r = await call('/api/menu/v3/by_id', { externalMenuId: id, ...o, ...(pc ? { priceCategoryId: pc } : {}) }); break outer; }
+        catch (e) {
+          if (e.status !== 400) throw e;
+          // har urinishning xatosi alohida koʻrinsin (faqat oxirgisi emas)
+          errs.push(`[${typeof id === 'number' ? 'id:son' : 'id:matn'}, ${Object.keys(o)[0]}] ${e.message.replace(/^iiko \/api\/menu\/v3\/by_id HTTP 400:?\s*/, '').replace(/\s*\(correlationId.*$/, '').slice(0, 130)}`);
+        }
+      }
+      if (!r) { const e = new Error('iiko /api/menu/v3/by_id HTTP 400 — ' + errs.join(' | ')); e.status = 400; throw e; }
+      resps.push(r);
+    }
     const r = build(resps, org);
     if (!r.base.length) throw new Error(`iiko menyusida taom topilmadi (menyular: ${list.length}, javob kalitlari: ${Object.keys(resps[0] || {}).join(',')})`);
     S.base = r.base; S.cats = r.cats; S.skipped = r.sk; S.imgHosts = r.hosts; S.menus = list.length;
@@ -180,7 +196,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   // ---------- Rejalashtirish ----------
   const busy = { m: false, s: false };
   const fail = (what, e) => {
-    const msg = `${what}: ${short(e.message)}`;
+    const msg = `${what}: ${String(e.message).slice(0, 700)}`;
     if (msg !== S.err) log.error('iiko xatosi —', msg);
     S.err = msg; S.errAt = Date.now();
   };
