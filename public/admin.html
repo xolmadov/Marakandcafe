@@ -80,7 +80,7 @@ async function load(first){
     const ids=d.orders.map(o=>o.id);
     if(ids.some(i=>!seen.includes(i))){beep();document.title='Yangi buyurtma! · Marakand'}
     seen=ids;D.orders=d.orders;D.tg=d.tg;D.today=d.today;
-    if(d.iiko){D.iiko=d.iiko;D.menu=d.menu;D.cats=d.cats;if(tab==='menu')view()}
+    if(d.iiko){D.iiko=d.iiko;if(!DIRTY&&JSON.stringify(d.menu)!==JSON.stringify(D.menu)){D.menu=d.menu;D.cats=d.cats;if(tab==='menu'&&!document.activeElement.closest('input,select,textarea'))view()}}
     if(tab==='orders'&&!document.activeElement.closest('select'))view();
   }catch(e){}
 }
@@ -125,13 +125,15 @@ const H=t=>`<div class="hint hl">${t}</div>`;
 const chips=(items,cur,act)=>`<div class="chips">${items.map(([k,v])=>`<button class="btn ${cur===k?'on':''}" data-a="${act}" data-i="${esc(k)}">${esc(v)}</button>`).join('')}</div>`;
 const markDirty=()=>{DIRTY=true;const e=$('dirty');if(e){e.textContent='Saqlanmagan oʻzgarishlar bor';e.className='dirty on'}};
 const catV=()=>`<div class="box"><b>Kategoriyalar</b><div class="hint" style="margin:3px 0 12px">Menyudagi boʻlimlar (masalan: Taomlar, Ichimliklar). Yangisini yozib qoʻshing, nomini oʻzgartiring yoki joyini almashtiring.</div>${D.cats.map((c,i)=>`<div class="cr k"><input data-cat="${i}" value="${esc(c)}" maxlength="30"><span class="bd">${D.menu.filter(m=>m.c===c).length} ta</span><button class="btn" data-a="cup" data-i="${i}" ${i?'':'disabled'}>↑</button><button class="btn" data-a="cdn" data-i="${i}" ${i<D.cats.length-1?'':'disabled'}>↓</button><button class="btn d" data-a="cdel" data-i="${i}">Oʻchirish</button></div>`).join('')||'<div class="hint">Hozircha kategoriya yoʻq. Birinchisini qoʻshing.</div>'}<div class="cr" style="margin-top:10px"><input id="ncat" placeholder="Yangi kategoriya nomi" maxlength="30"><button class="btn p" data-a="cadd">+ Qoʻshish</button></div></div>`;
-const dish=(m,i)=>`<div class="box dish"><div class="dtop">${phs(m.img,'menu.'+i+'.img')}<div class="f" style="flex:1;min-width:0"><input data-p="menu.${i}.n" value="${esc(m.n)}" placeholder="Taom nomi"><div class="f2"><select data-p="menu.${i}.c">${D.cats.includes(m.c)?'':`<option value="${esc(m.c)}" selected disabled>${m.c?esc(m.c):'Kategoriyani tanlang'}</option>`}${D.cats.map(c=>`<option value="${esc(c)}" ${m.c===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input type="number" inputmode="numeric" data-p="menu.${i}.p" value="${m.p}" placeholder="Narxi (soʻm)"></div></div></div><input data-p="menu.${i}.d" value="${esc(m.d)}" placeholder="Qisqa tavsif (masalan: goʻsht va sabzi bilan)" style="margin-top:8px"><div class="r" style="margin-top:10px"><label class="chk"><input type="checkbox" data-p="menu.${i}.a" ${m.a?'checked':''}> Saytda koʻrsatish</label><button class="btn d" data-a="mdel" data-i="${i}">Oʻchirish</button></div></div>`;
+const dish=(m,i)=>`<div class="box dish"><div class="dtop">${phs(m.img,'menu.'+i+'.img')}<div class="f" style="flex:1;min-width:0"><input data-p="menu.${i}.n" value="${esc(m.n)}" placeholder="Taom nomi"><div class="f2"><select data-p="menu.${i}.c">${D.cats.includes(m.c)?'':`<option value="${esc(m.c)}" selected disabled>${m.c?esc(m.c):'Kategoriyani tanlang'}</option>`}${D.cats.map(c=>`<option value="${esc(c)}" ${m.c===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input type="number" inputmode="numeric" data-p="menu.${i}.p" value="${m.p}" placeholder="Narxi (soʻm)"></div></div></div>${m.iiko?`<div class="hint" style="margin-top:6px">iiko taomi${m.stop?' · <b style="color:var(--r)">iiko da tugagan</b>':''}${m.ed&&m.base?' · <b>oʻzgartirilgan</b> (asli: '+esc(m.base.n)+', '+fmt(m.base.p)+')':''}</div>`:''}<input data-p="menu.${i}.d" value="${esc(m.d)}" placeholder="Qisqa tavsif (masalan: goʻsht va sabzi bilan)" style="margin-top:8px"><div class="r" style="margin-top:10px"><label class="chk"><input type="checkbox" data-p="menu.${i}.a" ${m.a?'checked':''}> Saytda koʻrsatish</label>${m.iiko?(m.ed?`<button class="btn" data-a="mreset" data-i="${i}">iiko holiga qaytarish</button>`:''):`<button class="btn d" data-a="mdel" data-i="${i}">Oʻchirish</button>`}</div></div>`;
 const iikoV=()=>{
-  const k=D.iiko,tm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—',cs=[...new Set(D.menu.map(m=>m.c))];
-  return H('Menyu, narx va stop-list <b>iiko</b> dan avtomatik olinadi. Ularni iiko da oʻzgartiring, saytda oʻzi yangilanadi.')+
+  const k=D.iiko,tm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
+  if(MF==='Hammasi'||!D.cats.includes(MF))MF=D.cats[0]||'Hammasi';
+  return H('Taomlar <b>iiko</b> dan olinadi. Bu yerda nom, narx, tavsif, rasm va kategoriyani oʻzgartirish mumkin. <b>Oʻzgarishlar faqat shu saytda saqlanadi, iiko ga hech narsa yuborilmaydi.</b> Taomni saytdan olib tashlash uchun «Saytda koʻrsatish» belgisini oling. Stop-list (tugagan) iiko dan olinadi.')+
   `<div class="box"><b>iiko holati</b><div class="hint" style="margin:6px 0 10px">${k.ready?'Ulangan':'Menyu hali olinmadi'} · ${k.items} ta taom · ${k.cats} ta kategoriya · stopda: ${k.stopped} ta<br>Menyu yangilandi: ${tm(k.menuAt)} · Stop-list: ${tm(k.stopAt)}</div>${k.err?`<div class="hint" style="color:var(--r);margin-bottom:10px">Xato: ${esc(k.err)}</div>`:''}<button class="btn p" data-a="iksync">Hozir yangilash</button></div>`+
-  chips([['Hammasi','Hammasi ('+D.menu.length+')'],...cs.map(c=>[c,c])],MF,'mf')+
-  `<div class="box">${D.menu.filter(m=>MF==='Hammasi'||m.c===MF).map(m=>`<div class="hi"><div>${esc(m.n)}<small>${esc(m.c)}</small></div><b>${fmt(m.p)}</b>${m.stop?'<span class="bd" style="color:var(--r)">Tugagan</span>':''}</div>`).join('')||'<div class="hint">Taom yoʻq</div>'}</div>`;
+  chips(D.cats.map(c=>[c,c+' ('+D.menu.filter(m=>m.c===c).length+')']),MF,'mf')+
+  (D.menu.map((m,i)=>m.c===MF?dish(m,i):'').join('')||'<div class="box">Bu kategoriyada taom yoʻq.</div>')+
+  `<div class="bar"><button class="btn" data-a="madd">+ Yangi taom</button><span class="dirty ${DIRTY?'on':''}" id="dirty">${DIRTY?'Saqlanmagan oʻzgarishlar bor':'Hammasi saqlangan'}</span><button class="btn p" data-a="msave">Saqlash</button></div>`;
 };
 const menuV=()=>D.iiko?iikoV():H('Taomlar va kategoriyalarni shu yerda boshqarasiz. Oʻzgartirgach, pastdagi «Saqlash» tugmasini bosing.')+catV()+chips([['Hammasi','Hammasi ('+D.menu.length+')'],...D.cats.map(c=>[c,c])],MF,'mf')+(D.menu.map((m,i)=>MF==='Hammasi'||m.c===MF?dish(m,i):'').join('')||'<div class="box">Bu kategoriyada taom yoʻq. «+ Yangi taom» tugmasi bilan qoʻshing.</div>')+`<div class="bar"><button class="btn" data-a="madd">+ Yangi taom</button><span class="dirty ${DIRTY?'on':''}" id="dirty">${DIRTY?'Saqlanmagan oʻzgarishlar bor':'Hammasi saqlangan'}</span><button class="btn p" data-a="msave">Saqlash</button></div>`;
 const ICN={'':'Belgisiz',star:'Reyting (yulduz)',bike:'Yetkazish',cash:'Pul',clock:'Soat'},LNK={'#menu':'Menyu','#gallery':'Galereya','#about':'Biz haqimizda','#contact':'Aloqa'};
@@ -288,19 +290,20 @@ document.addEventListener('click',e=>{
     else if(a==='sgo'){SS.from=$('sf').value;SS.to=$('sto').value;loadStats()}
     else if(a==='lo'){await api('/api/admin/logout',{});D=null;login()}
     else if(a==='resend'){const r=await api('/api/admin/resend',{id:i});toast(r.ok?'Telegramga yuborildi':'Yuborib boʻlmadi. Sozlamalarda testni tekshiring',!r.ok);await load(true)}
-    else if(a==='img'){if(e.target.closest('.x'))return;const f=(await pickFiles(false))[0];if(!f)return;toast('Yuklanmoqda…');setP(D,p,await upload(f));if(p==='about.img')await saveAbout();else{view();toast('Rasm yuklandi')}}
-    else if(a==='imgx'){setP(D,p,'');if(p==='about.img')await saveAbout();else view()}
+    else if(a==='img'){if(e.target.closest('.x'))return;const f=(await pickFiles(false))[0];if(!f)return;toast('Yuklanmoqda…');setP(D,p,await upload(f));if(p==='about.img')await saveAbout();else{if(p.startsWith('menu.'))markDirty();view();toast('Rasm yuklandi')}}
+    else if(a==='imgx'){setP(D,p,'');if(p==='about.img')await saveAbout();else{if(p.startsWith('menu.'))markDirty();view()}}
+    else if(a==='mreset'){const m=D.menu[i];if(m&&m.base){Object.assign(m,m.base,{a:1,ed:0});markDirty();view()}}
     else if(a==='madd'){D.menu.unshift({id:Date.now(),n:'',c:MF!=='Hammasi'?MF:(D.cats[0]||''),p:0,d:'',a:1,img:'',e:''});markDirty();view()}
     else if(a==='mdel'){if(confirm('Taom oʻchirilsinmi?')){D.menu.splice(i,1);markDirty();view()}}
     else if(a==='msave'){
       const bad=D.menu.findIndex(m=>!String(m.n).trim()||!(m.p>0)||!m.c);
       if(bad>=0){const m=D.menu[bad];MF='Hammasi';view();throw new Error(!m.c?'Taom uchun kategoriyani tanlang':!String(m.n).trim()?'Taom nomini yozing':`“${m.n}” taomining narxini kiriting`)}
-      const r=await api('/api/admin/menu',{menu:D.menu,cats:D.cats});D.menu=r.menu;D.cats=r.cats;DIRTY=false;view();toast('Menyu saqlandi')}
+      const r=await api('/api/admin/menu',{menu:D.iiko?D.menu.map(({id,n,c,p,d,a,img})=>({id,n,c,p,d,a,img})):D.menu,cats:D.cats});D.menu=r.menu;D.cats=r.cats;DIRTY=false;view();toast('Menyu saqlandi')}
     else if(a==='cadd'){const v=$('ncat').value.trim().slice(0,30);if(!v)throw new Error('Kategoriya nomini yozing');if(D.cats.some(c=>c.toLowerCase()===v.toLowerCase()))throw new Error('Bunday kategoriya allaqachon bor');D.cats.push(v);markDirty();view();$('ncat').focus()}
     else if(a==='cdel'){const c=D.cats[i],n=D.menu.filter(m=>m.c===c).length;if(n)throw new Error(`“${c}” kategoriyasida ${n} ta taom bor. Avval ularni boshqa kategoriyaga oʻtkazing`);if(confirm('Kategoriya oʻchirilsinmi?')){D.cats.splice(i,1);markDirty();view()}}
     else if(a==='cup'||a==='cdn'){const j=a==='cup'?i-1:i+1;[D.cats[i],D.cats[j]]=[D.cats[j],D.cats[i]];markDirty();view()}
     else if(a==='mf'){MF=t.dataset.i;view()}
-    else if(a==='iksync'){toast('iiko dan yangilanmoqda…');const r=await api('/api/admin/iiko-sync',{});D.iiko=r.iiko;await load(true);toast(r.iiko.err?'Xato: '+r.iiko.err:'Yangilandi',!!r.iiko.err)}
+    else if(a==='iksync'){if(DIRTY&&!confirm('Saqlanmagan oʻzgarishlar yoʻqoladi. Davom etasizmi?'))return;DIRTY=false;toast('iiko dan yangilanmoqda…');const r=await api('/api/admin/iiko-sync',{});D.iiko=r.iiko;await load(true);toast(r.iiko.err?'Xato: '+r.iiko.err:'Yangilandi',!!r.iiko.err)}
     else if(a==='bcpick'){const f=(await pickFiles(false,'image/*,video/*'))[0];if(f)await bcAttach(f)}
     else if(a==='bcx'){BC.fid='';BC.name='';BC.prev='';view()}
     else if(a==='bctest')await bcSend(true);
