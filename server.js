@@ -33,7 +33,7 @@ const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?Strin
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const cleanSettings=s=>{s=s||{};return{phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0))}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
-let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},stats:{},lastId:1000,ov:{},xm:[]};
+let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
 const cfgPub=()=>{const c=cfgFull();return{phone:c.phone,address:c.address,hours:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
@@ -197,19 +197,15 @@ const IKF=path.join(DIR,'iiko-cache.json');
 const IK=require('./iiko')({env:E,persist:{
   load:async()=>{if(SB){const r=await sbFetch(`${SB.u}/rest/v1/kv?select=value&key=eq.iiko`,{headers:sbh()}),a=await r.json();return a[0]&&a[0].value||null}try{return JSON.parse(fs.readFileSync(IKF,'utf8'))}catch{return null}},
   save:async v=>{if(SB)await sbPut('iiko',v);else{fs.writeFileSync(IKF+'.tmp',JSON.stringify(v));fs.renameSync(IKF+'.tmp',IKF)}}}});
-// iiko menyusi ustiga mahalliy tahrirlar: db.ov = { iikoId: {n,p,d,c,img,hide} }, db.xm = faqat bizdagi qoʻshimcha taomlar. iiko ga hech narsa yuborilmaydi.
-const iikoMerged=()=>{
-  const ov=db.ov||{};
-  return IK.menu().map(x=>{
-    const o=ov[x.id];if(!o)return{...x,iiko:1};
-    return{...x,iiko:1,ed:1,base:{n:x.n,p:x.p,d:x.d,c:x.c,img:x.img},n:o.n||x.n,p:o.p>0?o.p:x.p,d:'d' in o?o.d:x.d,c:o.c||x.c,img:'img' in o?o.img:x.img,a:o.hide?0:1};
-  }).concat((db.xm||[]).map(m=>({...m,loc:1})));
-};
+// iiko menyusi faqat OʻQILADI. Bizda faqat tartib saqlanadi: db.ord = { ids: [taom id lar tartibi], cats: [kategoriya nomlari tartibi] }. iiko ga hech narsa yuborilmaydi.
+const rank=a=>{const m=new Map();(a||[]).forEach((x,i)=>m.set(x,i));return m};
+const byRank=(r,key)=>(a,b)=>((r.has(key(a.x))?r.get(key(a.x)):1e9)-(r.has(key(b.x))?r.get(key(b.x)):1e9))||a.i-b.i;
+const iikoMerged=()=>{const r=rank(db.ord&&db.ord.ids);return IK.menu().map((x,i)=>({x,i})).sort(byRank(r,x=>x.id)).map(({x})=>({...x,iiko:1,a:1}))};
 const menuSrc=()=>IK.on?iikoMerged():db.menu;
-const catsAll=()=>{if(!IK.on)return db.cats;const out=[...IK.cats()];for(const x of menuSrc())if(x.c&&!out.includes(x.c))out.push(x.c);return out};
-const catsSrc=()=>{if(!IK.on)return db.cats;const m=menuSrc().filter(x=>x.a);return catsAll().filter(c=>m.some(x=>x.c===c))};
+const catsAll=()=>{if(!IK.on)return db.cats;const r=rank(db.ord&&db.ord.cats);return IK.cats().map((x,i)=>({x,i})).sort(byRank(r,x=>x)).map(({x})=>x)};
+const catsSrc=()=>{if(!IK.on)return db.cats;const m=menuSrc();return catsAll().filter(c=>m.some(x=>x.c===c))};
 const pubItem=m=>({id:m.id,n:m.n,c:m.c,p:m.p,e:'',d:m.d||'',a:1,img:m.img||'',stop:m.stop?1:0});
-const admItem=m=>({id:m.id,n:m.n,c:m.c,p:m.p,d:m.d||'',a:m.a?1:0,img:m.img||'',e:'',stop:m.stop?1:0,iiko:m.iiko?1:0,ed:m.ed?1:0,loc:m.loc?1:0,base:m.base});
+const admItem=m=>({id:m.id,n:m.n,c:m.c,p:m.p,img:m.img||'',stop:m.stop?1:0,iiko:1});
 const saveOrder=async o=>{if(SB)await sbPut('order:'+o.id,o);else saveLocal()};
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const IMG=new RegExp('^(/img/[\\w-]+\\.jpg|/photos/[\\w-]+\\.jpg|https://commons\\.wikimedia\\.org/wiki/Special:FilePath/[\\w%.\\-]+(\\?width=\\d+)?'+(SB?'|'+esc(SB.u)+'/storage/v1/object/public/'+esc(SB.b)+'/[\\w-]+\\.jpg':'')+')$');
@@ -218,7 +214,7 @@ const cleanMenu=(m,i)=>({id:Math.floor(+m.id)||Date.now()+i,n:cl(m.n,60),c:cl(m.
 const cleanSlide=(s,i)=>({id:Math.floor(+s.id)||Date.now()+i,a:s.a?1:0,k:cl(s.k,60),h:cl(s.h,120),p:cl(s.p,260),b:cl(s.b,30),l:/^(#[\w-]*|\/[\w\-\/]*)$/.test(s.l||'')?s.l:'#menu',i1:okImg(s.i1),i2:okImg(s.i2),ic:ICS.includes(s.ic)?s.ic:'',bt:cl(s.bt,50),bs:cl(s.bs,50)});
 const cleanGal=(g,i)=>({id:Math.floor(+g.id)||Date.now()+i,img:okImg(g.img),t:cl(g.t,80)});
 const cleanAbout=a=>({img:okImg(a&&a.img)});
-function gc(){if(SB)return;try{const u=new Set(),add=x=>{const m=/^\/img\/([\w-]+\.jpg)$/.exec(x||'');if(m)u.add(m[1])};db.menu.forEach(m=>add(m.img));Object.values(db.ov||{}).forEach(o=>add(o.img));(db.xm||[]).forEach(m=>add(m.img));db.slides.forEach(s=>{add(s.i1);add(s.i2)});db.gallery.forEach(g=>add(g.img));add(db.about&&db.about.img);for(const f of fs.readdirSync(UP))if(!u.has(f)&&Date.now()-fs.statSync(path.join(UP,f)).mtimeMs>864e5)fs.unlinkSync(path.join(UP,f))}catch(e){console.error('gc:',e.message)}}
+function gc(){if(SB)return;try{const u=new Set(),add=x=>{const m=/^\/img\/([\w-]+\.jpg)$/.exec(x||'');if(m)u.add(m[1])};db.menu.forEach(m=>add(m.img));db.slides.forEach(s=>{add(s.i1);add(s.i2)});db.gallery.forEach(g=>add(g.img));add(db.about&&db.about.img);for(const f of fs.readdirSync(UP))if(!u.has(f)&&Date.now()-fs.statSync(path.join(UP,f)).mtimeMs>864e5)fs.unlinkSync(path.join(UP,f))}catch(e){console.error('gc:',e.message)}}
 // ---- Telegram: bot, tugmalar, Mini App ----
 const tgOn=()=>!!(E.BOT_TOKEN&&CH_A),BOT={un:'',mode:''};
 const TGS=crypto.createHash('sha256').update('wh|'+(E.BOT_TOKEN||'')+'|'+SEC).digest('hex').slice(0,48);
@@ -579,28 +575,21 @@ const server=http.createServer(async(req,res)=>{try{
   if(u==='/api/admin/logout')return send(res,200,{ok:1},{'set-cookie':'s=; Path=/; HttpOnly; Max-Age=0'});
   if(u==='/api/admin/status'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});if(!Number.isInteger(b.st)||b.st<0||b.st>4)return send(res,400,{error:'Holat notoʻgʻri'});if(b.st!==o.st){const k=panelSet(o,b.st);await after(o,k)}return send(res,200,{ok:1})}
   if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});o.tg=await tg(o);try{await saveOrder(o)}catch(e){return fail(res,e)}return send(res,200,{ok:o.tg})}
-  if(u==='/api/admin/iiko-sync'){if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});return send(res,200,{ok:1,iiko:await IK.refresh()})}
-  if(u==='/api/admin/menu'&&IK.on&&Array.isArray(b.menu)){
-    // Faqat bizning loyihada saqlanadi (db.ov / db.xm). iiko ga hech narsa yozilmaydi.
-    const ov={},xm=[],sub=new Set();
-    b.menu.slice(0,900).forEach(m=>{
-      const base=IK.find(m.id);
-      if(!base){xm.push(m);return}
-      sub.add(base.id);
-      const o={},n=cl(m.n,60),c=cl(m.c,30),d=cl(m.d,300),p=Math.floor(+m.p)||0,img=typeof m.img==='string'?m.img:base.img;
-      if(n&&n!==base.n)o.n=n;
-      if(p>0&&p!==base.p)o.p=p;
-      if(c&&c!==base.c)o.c=c;
-      if(d!==(base.d||''))o.d=d;
-      if(img!==(base.img||'')){if(img==='')o.img='';else{const k=okImg(img);if(k)o.img=k}}
-      if(!m.a)o.hide=1;
-      if(Object.keys(o).length)ov[base.id]=o;
-    });
-    for(const k of Object.keys(db.ov||{}))if(!sub.has(k))ov[k]=db.ov[k]; // yuborilmaganlarning tahriri saqlanadi
-    db.ov=ov;db.xm=xm.map(cleanMenu).filter(m=>m.n&&m.p>0).slice(0,300);
-    try{await saveK('ov');await saveK('xm')}catch(e){return fail(res,e)}
-    gc();return send(res,200,{ok:1,menu:menuSrc().map(admItem),cats:catsAll()});
+  if(u==='/api/admin/order-reset'){
+    // Tartib iiko dagidek boʻladi. iiko ga hech narsa yozilmaydi.
+    if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});
+    db.ord={ids:[],cats:[]};
+    try{await saveK('ord')}catch(e){return fail(res,e)}
+    return send(res,200,{ok:1,menu:menuSrc().map(admItem),cats:catsAll()});
   }
+  if(u==='/api/admin/order'&&IK.on&&Array.isArray(b.ids)&&Array.isArray(b.cats)){
+    const clean=(a,n,l)=>[...new Set(a.slice(0,n).filter(x=>typeof x==='string'&&x.length>0&&x.length<=l))];
+    db.ord={ids:clean(b.ids,2000,80),cats:clean(b.cats,200,60)};
+    try{await saveK('ord')}catch(e){return fail(res,e)}
+    return send(res,200,{ok:1,menu:menuSrc().map(admItem),cats:catsAll()});
+  }
+  if(u==='/api/admin/iiko-sync'){if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});return send(res,200,{ok:1,iiko:await IK.refresh()})}
+  if(u==='/api/admin/menu'&&IK.on)return send(res,409,{error:'Menyu iiko dan olinadi. Bu yerda faqat tartibni oʻzgartirish mumkin'});
   if(u==='/api/admin/menu'&&Array.isArray(b.menu)){
     const items=b.menu.slice(0,300).map(cleanMenu).filter(m=>m.n&&m.p>0),cats=cleanCats(b.cats);
     for(const m of items)if(!cats.includes(m.c))cats.push(m.c); // kategoriyasi roʻyxatda yoʻq taom yoʻqolmasin
@@ -645,7 +634,7 @@ async function boot(){
     const g=k=>{const r=rows.find(x=>x.key===k);return r&&Array.isArray(r.value)?r.value:null};
     for(const k of['menu','slides','gallery']){const v=g(k);if(v)db[k]=v;else await saveK(k).catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}
     {const r=rows.find(x=>x.key==='about');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.about=cleanAbout(r.value);else await saveK('about').catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}
-    {const r=rows.find(x=>x.key==='ov');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.ov=r.value;const x=g('xm');if(x)db.xm=x}
+    {const r=rows.find(x=>x.key==='ord');if(r&&r.value&&typeof r.value==='object')db.ord={ids:Array.isArray(r.value.ids)?r.value.ids:[],cats:Array.isArray(r.value.cats)?r.value.cats:[]}}
     {const v=g('cats');if(v)db.cats=cleanCats(v);else{db.cats=cleanCats(db.menu.map(m=>m.c));await saveK('cats').catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}}
     {const r=rows.find(x=>x.key==='settings');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.settings=cleanSettings(r.value)}
     for(const r of rows)if(String(r.key).startsWith('user:')&&r.value&&r.value.id)db.users[r.value.id]=r.value;
@@ -654,7 +643,7 @@ async function boot(){
     const mt=rows.find(x=>x.key==='meta');db.lastId=Math.max(1000,(mt&&mt.value&&+mt.value.lastId)||0);
     await sbFetch(`${SB.u}/storage/v1/bucket`,{method:'POST',headers:sbh({'content-type':'application/json'}),body:JSON.stringify({id:SB.b,name:SB.b,public:true})},1).catch(()=>{});
     setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()}).catch(e=>console.error('Supabase keep-alive:',e.message)),6*36e5);
-  }else{try{const d=JSON.parse(fs.readFileSync(DB,'utf8'));for(const k of['menu','slides','gallery'])if(Array.isArray(d[k]))db[k]=d[k];if(d.ov&&typeof d.ov==='object'&&!Array.isArray(d.ov))db.ov=d.ov;if(Array.isArray(d.xm))db.xm=d.xm;if(d.about&&typeof d.about==='object')db.about=cleanAbout(d.about);db.cats=cleanCats(Array.isArray(d.cats)?d.cats:db.menu.map(m=>m.c));if(d.settings&&typeof d.settings==='object')db.settings=cleanSettings(d.settings);if(d.users&&typeof d.users==='object'&&!Array.isArray(d.users))db.users=d.users;if(d.stats&&typeof d.stats==='object'&&!Array.isArray(d.stats))db.stats=d.stats;if(Array.isArray(d.orders))db.orders=d.orders;db.lastId=Math.max(1000,+d.lastId||0)}catch{}gc()}
+  }else{try{const d=JSON.parse(fs.readFileSync(DB,'utf8'));for(const k of['menu','slides','gallery'])if(Array.isArray(d[k]))db[k]=d[k];if(d.ord&&typeof d.ord==='object')db.ord={ids:Array.isArray(d.ord.ids)?d.ord.ids:[],cats:Array.isArray(d.ord.cats)?d.ord.cats:[]};if(d.about&&typeof d.about==='object')db.about=cleanAbout(d.about);db.cats=cleanCats(Array.isArray(d.cats)?d.cats:db.menu.map(m=>m.c));if(d.settings&&typeof d.settings==='object')db.settings=cleanSettings(d.settings);if(d.users&&typeof d.users==='object'&&!Array.isArray(d.users))db.users=d.users;if(d.stats&&typeof d.stats==='object'&&!Array.isArray(d.stats))db.stats=d.stats;if(Array.isArray(d.orders))db.orders=d.orders;db.lastId=Math.max(1000,+d.lastId||0)}catch{}gc()}
   for(const m of db.menu)if(!db.cats.includes(m.c))db.cats.push(m.c);
   db.lastId=Math.max(db.lastId,...db.orders.map(o=>+o.id||0),1000);db.orders.forEach(o=>{if(o.st>=3&&!o.done)o.done=Date.now()});
   await purge();setInterval(()=>purge().catch(()=>{}),36e5).unref();
