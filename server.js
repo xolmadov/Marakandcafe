@@ -33,7 +33,7 @@ const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?Strin
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const cleanSettings=s=>{s=s||{};return{phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0))}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
-let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},stats:{},lastId:1000};
+let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},stats:{},lastId:1000,ov:{},xm:[]};
 const cfgFull=()=>({...SET_DEF,...db.settings});
 const cfgPub=()=>{const c=cfgFull();return{phone:c.phone,address:c.address,hours:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
@@ -197,7 +197,19 @@ const IKF=path.join(DIR,'iiko-cache.json');
 const IK=require('./iiko')({env:E,persist:{
   load:async()=>{if(SB){const r=await sbFetch(`${SB.u}/rest/v1/kv?select=value&key=eq.iiko`,{headers:sbh()}),a=await r.json();return a[0]&&a[0].value||null}try{return JSON.parse(fs.readFileSync(IKF,'utf8'))}catch{return null}},
   save:async v=>{if(SB)await sbPut('iiko',v);else{fs.writeFileSync(IKF+'.tmp',JSON.stringify(v));fs.renameSync(IKF+'.tmp',IKF)}}}});
-const menuSrc=()=>IK.on?IK.menu():db.menu,catsSrc=()=>IK.on?IK.cats():db.cats;
+// iiko menyusi ustiga mahalliy tahrirlar: db.ov = { iikoId: {n,p,d,c,img,hide} }, db.xm = faqat bizdagi qoʻshimcha taomlar. iiko ga hech narsa yuborilmaydi.
+const iikoMerged=()=>{
+  const ov=db.ov||{};
+  return IK.menu().map(x=>{
+    const o=ov[x.id];if(!o)return{...x,iiko:1};
+    return{...x,iiko:1,ed:1,base:{n:x.n,p:x.p,d:x.d,c:x.c,img:x.img},n:o.n||x.n,p:o.p>0?o.p:x.p,d:'d' in o?o.d:x.d,c:o.c||x.c,img:'img' in o?o.img:x.img,a:o.hide?0:1};
+  }).concat((db.xm||[]).map(m=>({...m,loc:1})));
+};
+const menuSrc=()=>IK.on?iikoMerged():db.menu;
+const catsAll=()=>{if(!IK.on)return db.cats;const out=[...IK.cats()];for(const x of menuSrc())if(x.c&&!out.includes(x.c))out.push(x.c);return out};
+const catsSrc=()=>{if(!IK.on)return db.cats;const m=menuSrc().filter(x=>x.a);return catsAll().filter(c=>m.some(x=>x.c===c))};
+const pubItem=m=>({id:m.id,n:m.n,c:m.c,p:m.p,e:'',d:m.d||'',a:1,img:m.img||'',stop:m.stop?1:0});
+const admItem=m=>({id:m.id,n:m.n,c:m.c,p:m.p,d:m.d||'',a:m.a?1:0,img:m.img||'',e:'',stop:m.stop?1:0,iiko:m.iiko?1:0,ed:m.ed?1:0,loc:m.loc?1:0,base:m.base});
 const saveOrder=async o=>{if(SB)await sbPut('order:'+o.id,o);else saveLocal()};
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const IMG=new RegExp('^(/img/[\\w-]+\\.jpg|/photos/[\\w-]+\\.jpg|https://commons\\.wikimedia\\.org/wiki/Special:FilePath/[\\w%.\\-]+(\\?width=\\d+)?'+(SB?'|'+esc(SB.u)+'/storage/v1/object/public/'+esc(SB.b)+'/[\\w-]+\\.jpg':'')+')$');
@@ -206,7 +218,7 @@ const cleanMenu=(m,i)=>({id:Math.floor(+m.id)||Date.now()+i,n:cl(m.n,60),c:cl(m.
 const cleanSlide=(s,i)=>({id:Math.floor(+s.id)||Date.now()+i,a:s.a?1:0,k:cl(s.k,60),h:cl(s.h,120),p:cl(s.p,260),b:cl(s.b,30),l:/^(#[\w-]*|\/[\w\-\/]*)$/.test(s.l||'')?s.l:'#menu',i1:okImg(s.i1),i2:okImg(s.i2),ic:ICS.includes(s.ic)?s.ic:'',bt:cl(s.bt,50),bs:cl(s.bs,50)});
 const cleanGal=(g,i)=>({id:Math.floor(+g.id)||Date.now()+i,img:okImg(g.img),t:cl(g.t,80)});
 const cleanAbout=a=>({img:okImg(a&&a.img)});
-function gc(){if(SB)return;try{const u=new Set(),add=x=>{const m=/^\/img\/([\w-]+\.jpg)$/.exec(x||'');if(m)u.add(m[1])};db.menu.forEach(m=>add(m.img));db.slides.forEach(s=>{add(s.i1);add(s.i2)});db.gallery.forEach(g=>add(g.img));add(db.about&&db.about.img);for(const f of fs.readdirSync(UP))if(!u.has(f)&&Date.now()-fs.statSync(path.join(UP,f)).mtimeMs>864e5)fs.unlinkSync(path.join(UP,f))}catch(e){console.error('gc:',e.message)}}
+function gc(){if(SB)return;try{const u=new Set(),add=x=>{const m=/^\/img\/([\w-]+\.jpg)$/.exec(x||'');if(m)u.add(m[1])};db.menu.forEach(m=>add(m.img));Object.values(db.ov||{}).forEach(o=>add(o.img));(db.xm||[]).forEach(m=>add(m.img));db.slides.forEach(s=>{add(s.i1);add(s.i2)});db.gallery.forEach(g=>add(g.img));add(db.about&&db.about.img);for(const f of fs.readdirSync(UP))if(!u.has(f)&&Date.now()-fs.statSync(path.join(UP,f)).mtimeMs>864e5)fs.unlinkSync(path.join(UP,f))}catch(e){console.error('gc:',e.message)}}
 // ---- Telegram: bot, tugmalar, Mini App ----
 const tgOn=()=>!!(E.BOT_TOKEN&&CH_A),BOT={un:'',mode:''};
 const TGS=crypto.createHash('sha256').update('wh|'+(E.BOT_TOKEN||'')+'|'+SEC).digest('hex').slice(0,48);
@@ -484,7 +496,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(m=u.match(/^\/photos\/([\w-]+\.jpg)$/))return sendFile(res,path.join(PUB,'photos',m[1]),'image/jpeg',{'cache-control':'public, max-age=604800'});
     if(!SB&&(m=u.match(/^\/img\/([\w-]+\.jpg)$/)))return sendFile(res,path.join(UP,m[1]),'image/jpeg',{'cache-control':'public, max-age=2592000'});
     if(u==='/api/cfg')return send(res,200,cfgPub());
-    if(u==='/api/menu')return send(res,200,menuSrc().filter(x=>x.a));
+    if(u==='/api/menu')return send(res,200,menuSrc().filter(x=>x.a).map(pubItem));
     if(u==='/api/cats')return send(res,200,catsSrc());
     if(u==='/api/slides')return send(res,200,db.slides.filter(x=>x.a));
     if(u==='/api/gallery')return send(res,200,db.gallery);
@@ -509,7 +521,7 @@ const server=http.createServer(async(req,res)=>{try{
       if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});
       const l=Object.values(db.users).sort((a,b)=>b.t1-a.t1);return send(res,200,{total:l.length,users:l.slice(0,500)});
     }
-    if(u==='/api/admin/data')return authed(req)?send(res,200,{menu:menuSrc(),cats:catsSrc(),iiko:IK.on?IK.status():null,settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
+    if(u==='/api/admin/data')return authed(req)?send(res,200,{menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
@@ -523,7 +535,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(u==='/api/admin/bc/file'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});return bcUpload(req,res)}
   if(!/^application\/json/i.test(req.headers['content-type']||''))return send(res,415,{error:'Notoʻgʻri soʻrov turi'});
   const pn=Date.now(),pl=(postT.get(ip)||[]).filter(t=>pn-t<6e4);if(pl.length>=120)return send(res,429,{error:'Juda koʻp soʻrov'});pl.push(pn);postT.set(ip,pl);
-  let b;try{b=await body(req,u==='/api/admin/upload'&&authed(req)?5e6:2e5)}catch(e){return send(res,e.message==='big'?413:400,{error:e.message==='big'?'Soʻrov juda katta (rasm hajmi katta)':'Xato soʻrov'})}
+  let b;try{b=await body(req,(u==='/api/admin/upload'||u==='/api/admin/menu')&&authed(req)?5e6:2e5)}catch(e){return send(res,e.message==='big'?413:400,{error:e.message==='big'?'Soʻrov juda katta (rasm hajmi katta)':'Xato soʻrov'})}
   if(u==='/api/quote'||u==='/api/rev'||u==='/api/suggest'||u==='/api/maplog'){
     const sg=u==='/api/suggest',rv=u==='/api/rev',qk=sg?'s'+ip:rv?'r'+ip:ip,qn=Date.now(),ql=(quoT.get(qk)||[]).filter(t=>qn-t<6e4);if(ql.length>=(sg?90:rv?150:40))return send(res,429,{error:'Juda koʻp soʻrov. Birozdan keyin urinib koʻring'});ql.push(qn);quoT.set(qk,ql);
     if(u==='/api/maplog'){if(b.g)MAPGPS=cl(b.g,200);else if(b.i)MAPINFO=cl(b.i,200);else MAPERR={t:Date.now(),e:cl(b.e,300),csp:cl(b.csp,400)};return send(res,200,{ok:1})}
@@ -536,7 +548,7 @@ const server=http.createServer(async(req,res)=>{try{
     const now=Date.now(),L=(ordT.get(ip)||[]).filter(t=>now-t<6e5);
     if(L.length>=6)return send(res,429,{error:'Juda koʻp buyurtma. Birozdan keyin urinib koʻring'});
     const items=[],gone=[];let total=0;
-    for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=IK.on?IK.find(it.id):db.menu.find(x=>x.id===it.id&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({n:m.n,q,p:m.p});total+=m.p*q}}
+    for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=menuSrc().find(x=>String(x.id)===String(it.id)&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({n:m.n,q,p:m.p});total+=m.p*q}}
     if(gone.length)return send(res,400,{error:'Hozir tugagan: '+gone.join(', ')+'. Ularni savatdan olib tashlang'});
     const name=cl(b.name,60),addr=cl(b.addr,260)||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
     if(!items.length)return send(res,400,{error:'Savat boʻsh yoki taomlar mavjud emas'});
@@ -568,7 +580,27 @@ const server=http.createServer(async(req,res)=>{try{
   if(u==='/api/admin/status'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});if(!Number.isInteger(b.st)||b.st<0||b.st>4)return send(res,400,{error:'Holat notoʻgʻri'});if(b.st!==o.st){const k=panelSet(o,b.st);await after(o,k)}return send(res,200,{ok:1})}
   if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});o.tg=await tg(o);try{await saveOrder(o)}catch(e){return fail(res,e)}return send(res,200,{ok:o.tg})}
   if(u==='/api/admin/iiko-sync'){if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});return send(res,200,{ok:1,iiko:await IK.refresh()})}
-  if(u==='/api/admin/menu'&&IK.on)return send(res,409,{error:'Menyu iiko orqali boshqariladi. Taom, narx va stopni iiko da oʻzgartiring'});
+  if(u==='/api/admin/menu'&&IK.on&&Array.isArray(b.menu)){
+    // Faqat bizning loyihada saqlanadi (db.ov / db.xm). iiko ga hech narsa yozilmaydi.
+    const ov={},xm=[],sub=new Set();
+    b.menu.slice(0,900).forEach(m=>{
+      const base=IK.find(m.id);
+      if(!base){xm.push(m);return}
+      sub.add(base.id);
+      const o={},n=cl(m.n,60),c=cl(m.c,30),d=cl(m.d,300),p=Math.floor(+m.p)||0,img=typeof m.img==='string'?m.img:base.img;
+      if(n&&n!==base.n)o.n=n;
+      if(p>0&&p!==base.p)o.p=p;
+      if(c&&c!==base.c)o.c=c;
+      if(d!==(base.d||''))o.d=d;
+      if(img!==(base.img||'')){if(img==='')o.img='';else{const k=okImg(img);if(k)o.img=k}}
+      if(!m.a)o.hide=1;
+      if(Object.keys(o).length)ov[base.id]=o;
+    });
+    for(const k of Object.keys(db.ov||{}))if(!sub.has(k))ov[k]=db.ov[k]; // yuborilmaganlarning tahriri saqlanadi
+    db.ov=ov;db.xm=xm.map(cleanMenu).filter(m=>m.n&&m.p>0).slice(0,300);
+    try{await saveK('ov');await saveK('xm')}catch(e){return fail(res,e)}
+    gc();return send(res,200,{ok:1,menu:menuSrc().map(admItem),cats:catsAll()});
+  }
   if(u==='/api/admin/menu'&&Array.isArray(b.menu)){
     const items=b.menu.slice(0,300).map(cleanMenu).filter(m=>m.n&&m.p>0),cats=cleanCats(b.cats);
     for(const m of items)if(!cats.includes(m.c))cats.push(m.c); // kategoriyasi roʻyxatda yoʻq taom yoʻqolmasin
@@ -613,6 +645,7 @@ async function boot(){
     const g=k=>{const r=rows.find(x=>x.key===k);return r&&Array.isArray(r.value)?r.value:null};
     for(const k of['menu','slides','gallery']){const v=g(k);if(v)db[k]=v;else await saveK(k).catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}
     {const r=rows.find(x=>x.key==='about');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.about=cleanAbout(r.value);else await saveK('about').catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}
+    {const r=rows.find(x=>x.key==='ov');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.ov=r.value;const x=g('xm');if(x)db.xm=x}
     {const v=g('cats');if(v)db.cats=cleanCats(v);else{db.cats=cleanCats(db.menu.map(m=>m.c));await saveK('cats').catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}}
     {const r=rows.find(x=>x.key==='settings');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.settings=cleanSettings(r.value)}
     for(const r of rows)if(String(r.key).startsWith('user:')&&r.value&&r.value.id)db.users[r.value.id]=r.value;
@@ -621,7 +654,7 @@ async function boot(){
     const mt=rows.find(x=>x.key==='meta');db.lastId=Math.max(1000,(mt&&mt.value&&+mt.value.lastId)||0);
     await sbFetch(`${SB.u}/storage/v1/bucket`,{method:'POST',headers:sbh({'content-type':'application/json'}),body:JSON.stringify({id:SB.b,name:SB.b,public:true})},1).catch(()=>{});
     setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()}).catch(e=>console.error('Supabase keep-alive:',e.message)),6*36e5);
-  }else{try{const d=JSON.parse(fs.readFileSync(DB,'utf8'));for(const k of['menu','slides','gallery'])if(Array.isArray(d[k]))db[k]=d[k];if(d.about&&typeof d.about==='object')db.about=cleanAbout(d.about);db.cats=cleanCats(Array.isArray(d.cats)?d.cats:db.menu.map(m=>m.c));if(d.settings&&typeof d.settings==='object')db.settings=cleanSettings(d.settings);if(d.users&&typeof d.users==='object'&&!Array.isArray(d.users))db.users=d.users;if(d.stats&&typeof d.stats==='object'&&!Array.isArray(d.stats))db.stats=d.stats;if(Array.isArray(d.orders))db.orders=d.orders;db.lastId=Math.max(1000,+d.lastId||0)}catch{}gc()}
+  }else{try{const d=JSON.parse(fs.readFileSync(DB,'utf8'));for(const k of['menu','slides','gallery'])if(Array.isArray(d[k]))db[k]=d[k];if(d.ov&&typeof d.ov==='object'&&!Array.isArray(d.ov))db.ov=d.ov;if(Array.isArray(d.xm))db.xm=d.xm;if(d.about&&typeof d.about==='object')db.about=cleanAbout(d.about);db.cats=cleanCats(Array.isArray(d.cats)?d.cats:db.menu.map(m=>m.c));if(d.settings&&typeof d.settings==='object')db.settings=cleanSettings(d.settings);if(d.users&&typeof d.users==='object'&&!Array.isArray(d.users))db.users=d.users;if(d.stats&&typeof d.stats==='object'&&!Array.isArray(d.stats))db.stats=d.stats;if(Array.isArray(d.orders))db.orders=d.orders;db.lastId=Math.max(1000,+d.lastId||0)}catch{}gc()}
   for(const m of db.menu)if(!db.cats.includes(m.c))db.cats.push(m.c);
   db.lastId=Math.max(db.lastId,...db.orders.map(o=>+o.id||0),1000);db.orders.forEach(o=>{if(o.st>=3&&!o.done)o.done=Date.now()});
   await purge();setInterval(()=>purge().catch(()=>{}),36e5).unref();
