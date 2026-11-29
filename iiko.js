@@ -89,56 +89,77 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     S.termAt = Date.now();
   }
 
-  // ---------- Menyu ----------
-  const bySort = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9);
-  function build(nom) {
-    const sk = { group: 0, product: 0, noPrice: 0, noCategory: 0 };
-    const cat = new Map();
-    for (const g of [...(nom.groups || [])].sort(bySort)) {
-      if (g.isDeleted || g.isIncludedInMenu === false || g.isGroupModifier === true || !g.name) { sk.group++; continue; }
-      cat.set(g.id, { name: String(g.name).trim().slice(0, 30), items: [] });
-    }
-    const hosts = new Set();
-    for (const p of [...(nom.products || [])].sort(bySort)) {
-      if (p.isDeleted || !['Dish', 'Goods'].includes(p.type) || !p.name) { sk.product++; continue; }
-      const sp = (p.sizePrices || []).find(x => x && x.price && x.price.isIncludedInMenu !== false && +x.price.currentPrice > 0);
-      if (!sp) { sk.noPrice++; continue; }
-      const c = cat.get(p.parentGroup);
-      if (!c) { sk.noCategory++; continue; }
-      const img = (p.imageLinks || []).find(u => /^https:\/\/[\w.-]+(:\d+)?\//i.test(u || '')) || '';
-      if (img) hosts.add(new URL(img).origin);
-      c.items.push({
-        id: String(p.id), n: String(p.name).trim().slice(0, 60), c: c.name,
-        p: Math.round(+sp.price.currentPrice), d: String(p.description || '').trim().slice(0, 300),
-        a: 1, img, sz: sp.sizeId || '',
-      });
+  // ---------- Menyu (iiko tashqi menyusi: /api/2/menu + /api/menu/v3/by_id) ----------
+  // Eski /api/1/nomenclature iiko tomonidan oʻchirilgan (410 METHOD_DISCONTINUED).
+  const priceOf = (sz, org) => {
+    const all = (sz.prices || []).filter(Boolean);
+    const mine = all.filter(p => !p.organizationId || !org || p.organizationId === org);
+    return (mine.length ? mine : all).map(p => +(p.price ?? p.currentPrice)).find(v => v > 0) || 0;
+  };
+  const pickSize = (it, org) => {
+    const l = (it.itemSizes || []).filter(x => x && !x.isHidden && priceOf(x, org) > 0);
+    return l.find(x => x.isDefault) || l[0] || null;
+  };
+  function build(resps, org) {
+    const sk = { group: 0, hidden: 0, noPrice: 0, dup: 0 };
+    const cat = new Map(), seen = new Set(), hosts = new Set();
+    for (const r of resps) {
+      const pid = new Map(); // SKU -> productId (stop-list productId bilan ishlaydi)
+      for (const p of r.products || []) if (p && p.sku && (p.id || p.productId)) pid.set(String(p.sku), String(p.id || p.productId));
+      const walk = groups => {
+        for (const g of groups || []) {
+          if (!g || g.isHidden) { sk.group++; continue; }
+          const name = String(g.name || '').trim().slice(0, 30);
+          for (const it of g.items || []) {
+            const id = String(it.id || it.itemId || '');
+            if (!id || !it.name) continue;
+            if (seen.has(id)) { sk.dup++; continue; }
+            if (it.isHidden) { sk.hidden++; continue; }
+            const sz = pickSize(it, org);
+            if (!sz) { sk.noPrice++; continue; }
+            if (!name) { sk.group++; continue; }
+            seen.add(id);
+            const img = [sz.buttonImageUrl, it.buttonImageUrl, ...(it.itemSizes || []).map(x => x && x.buttonImageUrl)].find(u => /^https:\/\/[\w.-]+(:\d+)?\//i.test(u || '')) || '';
+            if (img) hosts.add(new URL(img).origin);
+            const pids = [...new Set([id, ...(it.itemSizes || []).map(x => x && x.sku && pid.get(String(x.sku))).filter(Boolean)])];
+            if (!cat.has(name)) cat.set(name, []);
+            cat.get(name).push({
+              id, n: String(it.name).trim().slice(0, 60), c: name, p: Math.round(priceOf(sz, org)),
+              d: String(it.description || '').trim().slice(0, 300), a: 1, img, sz: sz.sizeId || '', pids,
+            });
+          }
+          walk(g.itemGroups);
+        }
+      };
+      walk(r.itemGroups || r.itemCategories);
     }
     const cats = [], base = [];
-    for (const c of cat.values()) if (c.items.length) { if (!cats.includes(c.name)) cats.push(c.name); base.push(...c.items); }
+    for (const [name, items] of cat) if (items.length) { cats.push(name); base.push(...items); }
     return { base, cats, sk, hosts };
   }
 
   function stopped(x) {
-    const s = S.stops.get(x.id);
-    return !!s && (s.has('') || s.has(x.sz));
+    return (x.pids || [x.id]).some(pid => {
+      const st = S.stops.get(pid);
+      return !!st && (st.has('') || !x.sz || st.has(x.sz));
+    });
   }
   function apply() { S.menu = S.base.map(x => ({ ...x, stop: stopped(x) ? 1 : 0 })); }
 
-  async function syncMenu(force) {
+  async function syncMenu() {
     const org = await ensureOrg();
-    const inc = !force && S.revision != null && S.base.length;
-    let nom = await call('/api/1/nomenclature', { organizationId: org, ...(inc ? { startRevision: S.revision } : {}) });
-    if (inc && !(nom.products && nom.products.length)) {
-      if (nom.revision === S.revision) { S.menuAt = Date.now(); return false; } // oʻzgarmagan
-      nom = await call('/api/1/nomenclature', { organizationId: org }); // revision oʻzgargan, lekin toʻliq maʼlumot kelmadi
-    }
-    const r = build(nom);
-    if (!r.base.length && S.base.length) throw new Error('iiko menyusi boʻsh keldi, eski keshdan foydalaniladi');
-    S.base = r.base; S.cats = r.cats; S.skipped = r.sk; S.imgHosts = r.hosts;
-    S.revision = nom.revision ?? null; S.menuAt = Date.now();
+    const fixed = (E.IIKO_EXTERNAL_MENU_ID || '').trim();
+    const list = fixed ? [{ id: fixed }] : ((await call('/api/2/menu', {})).externalMenus || []);
+    if (!list.length) throw new Error('iiko: tashqi menyu (External menu) topilmadi. iikoWeb da tashqi menyu yaratib, Marakand kafesiga ulang');
+    const pc = (E.IIKO_PRICE_CATEGORY_ID || '').trim(), resps = [];
+    for (const m of list) resps.push(await call('/api/menu/v3/by_id', { externalMenuId: m.id, organizationIds: [org], ...(pc ? { priceCategoryId: pc } : {}) }));
+    const r = build(resps, org);
+    if (!r.base.length) throw new Error(`iiko menyusida taom topilmadi (menyular: ${list.length}, javob kalitlari: ${Object.keys(resps[0] || {}).join(',')})`);
+    S.base = r.base; S.cats = r.cats; S.skipped = r.sk; S.imgHosts = r.hosts; S.menus = list.length;
+    S.menuAt = Date.now();
     apply();
-    if (persist && persist.save) persist.save({ revision: S.revision, orgId: S.orgId, base: S.base, cats: S.cats, at: S.menuAt }).catch(e => log.error('iiko keshni saqlash xatosi:', short(e.message)));
-    log.log(`iiko menyu: ${S.base.length} taom, ${S.cats.length} kategoriya, revision ${S.revision}`);
+    if (persist && persist.save) persist.save({ orgId: S.orgId, base: S.base, cats: S.cats, at: S.menuAt }).catch(e => log.error('iiko keshni saqlash xatosi:', short(e.message)));
+    log.log(`iiko menyu: ${S.base.length} taom, ${S.cats.length} kategoriya, ${list.length} ta tashqi menyu`);
     return true;
   }
 
