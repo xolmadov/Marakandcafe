@@ -276,9 +276,22 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     if (busy.m) return; busy.m = true;
     try { await syncMenu(force); await syncTerminals().catch(() => {}); if (S.err.startsWith('menyu')) S.err = ''; } catch (e) { fail('menyu', e); } finally { busy.m = false; }
   }
+  let stopsPending = false;
+  function notifyStops() {
+    stopsPending = true;
+    void runStops();
+  }
   async function runStops() {
     if (busy.s) return; busy.s = true;
-    try { await syncStops(); if (S.err.startsWith('stop-list')) S.err = ''; } catch (e) { fail('stop-list', e); } finally { busy.s = false; }
+    try {
+      do {
+        stopsPending = false;
+        try {
+          await syncStops();
+          if (S.err.startsWith('stop-list')) S.err = '';
+        } catch (e) { fail('stop-list', e); }
+      } while (stopsPending);
+    } finally { busy.s = false; }
   }
   async function start() {
     if (!on) return;
@@ -308,7 +321,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   });
 
   return {
-    on, start, refresh, status,
+    on, start, refresh, status, notifyStops,
     menu: () => S.menu,
     cats: () => S.cats,
     find: id => S.menu.find(x => x.id === String(id)),

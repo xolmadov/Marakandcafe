@@ -521,6 +521,21 @@ const server=http.createServer(async(req,res)=>{try{
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
+  if(u==='/api/iiko/webhook'){
+    const expected=Buffer.from(E.IIKO_WEBHOOK_TOKEN||'');
+    if(!expected.length)return send(res,503,{error:'Webhook sozlanmagan'});
+    const received=Buffer.from(req.headers.authorization||'');
+    if(received.length!==expected.length||!crypto.timingSafeEqual(received,expected))return send(res,401,{error:'Ruxsat yoʻq'});
+    let payload;
+    try{payload=await body(req,1e6)}catch{return send(res,400,{error:'Xato JSON'})}
+    const events=Array.isArray(payload)?payload:[payload];
+    if(events.some(e=>!e||typeof e.eventType!=='string'))return send(res,400,{error:'Xato hodisa'});
+    if(events.some(e=>e.eventType==='StopListUpdate')){
+      if(!IK.on)return send(res,503,{error:'iiko ulanmagan'});
+      IK.notifyStops();
+    }
+    return send(res,200,{ok:1});
+  }
   if(u==='/tg/hook'){
     const s=String(req.headers['x-telegram-bot-api-secret-token']||'');
     if(!E.BOT_TOKEN||s.length!==TGS.length||!crypto.timingSafeEqual(Buffer.from(s),Buffer.from(TGS)))return send(res,403,{error:'Ruxsat yoʻq'});
