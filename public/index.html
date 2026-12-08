@@ -348,7 +348,11 @@ body{padding-bottom:var(--dockh)}
 #menu .pi{aspect-ratio:1;border-radius:16px}
 #menu .pn{font-size:13px;padding:8px 2px}
 #menu .menu-heading{font:700 24px var(--sans);text-align:left;margin:24px 0 8px}
-.cat-cover img,.pi img,.dsi img,.crm img{object-fit:contain}
+.cat-cover,.pi,.dsi,.crm{position:relative}
+.cat-cover:has(img),.pi:has(img),.dsi:has(img),.crm:has(img){background:transparent}
+.cat-cover img,.pi img,.dsi img,.crm img{position:absolute;inset:0;margin:auto;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:inherit;object-fit:contain}
+.photo-empty{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:#eaeef1;color:#b9bec3}
+.photo-empty svg{display:block;width:44%;max-width:90px;height:auto}
 @media(max-width:700px){
   #menu>.w{padding:0}
   #menu .menu-tools,#menu .cs{border:0;border-radius:20px;margin:8px 0 0}
@@ -437,9 +441,10 @@ $('gal').onclick=e=>{const f=e.target.closest('figure');if(f)lbShow(+f.dataset.g
 $('lbx').onclick=()=>{$('lb').hidden=true};$('lbp').onclick=e=>{e.stopPropagation();lbShow(lbi-1)};$('lbn').onclick=e=>{e.stopPropagation();lbShow(lbi+1)};
 $('lb').onclick=e=>{if(e.target===$('lb'))$('lb').hidden=true};
 let lx=0;$('lb').addEventListener('touchstart',e=>{lx=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-lx;if(Math.abs(d)>50)lbShow(lbi+(d<0?1:-1))});
-function imgErr(i){const p=i.parentNode;p.classList.add('ph');const e=document.createElement('i');e.textContent=i.dataset.m||'';i.replaceWith(e)}
+const emptyPhoto='<span class="photo-empty" role="img" aria-label="Rasm mavjud emas"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="44" rx="9" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="22" cy="26" r="5.5" fill="currentColor"/><path d="M11 47l14-14 8 8 11-13 11 13v3a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="currentColor"/></svg></span>';
+function imgErr(i){i.outerHTML=emptyPhoto}
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.dataset&&i.dataset.m!==undefined)imgErr(i)},true);
-const mono=m=>`<i>${esc(m.n.trim().charAt(0).toUpperCase())}</i>`;
+
 let ORD=[],menu=[],cat='Hammasi',cart={},qs='';
 const CSPV=[];document.addEventListener('securitypolicyviolation',e=>{CSPV.push(e.violatedDirective+' ← '+e.blockedURI)});
 let Q={idle:1},qT=0,qSeq=0,cfgT=0,pick=null,padr=''; // Q: yetkazish narxi holati
@@ -452,7 +457,7 @@ let CATS=[],pages=[],pageH={},hpush=0,popping=false,tick=0;
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const SL=SVG('<path d="m15 6-6 6 6 6"/>',2),SR=SVG('<path d="m9 6 6 6-6 6"/>',2);
 const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp" data-i="${m.id}">${m.p.toLocaleString('ru-RU')} soʻm</button>`;
-const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(m.n)}" loading="lazy" decoding="async" data-m="${esc(m.n.trim().charAt(0).toUpperCase())}">`:mono(m);
+const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(m.n)}" loading="lazy" decoding="async" data-m>`:emptyPhoto;
 const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div><div class="pn" data-open="${m.id}">${esc(m.n)}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
 const searchText=value=>String(value).toLowerCase().replace(/[ʻ’‘ʼ`']/g, "'").trim();
 function drawMenu(){
@@ -463,7 +468,7 @@ function drawMenu(){
   const matchingCats=CATS.filter(c=>searchText(c).includes(query));
   $('cats').innerHTML=matchingCats.map(c=>{
     const items=groups.get(c),cover=items[0].img||items.find(m=>m.img)?.img;
-    return `<button class="ct" data-c="${esc(c)}"><span class="cat-cover">${cover?`<img src="${esc(cover)}" alt="" loading="lazy" data-m="${esc(c.charAt(0))}">`:esc(c.charAt(0))}</span><span>${esc(c)}</span></button>`;
+    return `<button class="ct" data-c="${esc(c)}"><span class="cat-cover">${cover?`<img src="${esc(cover)}" alt="" loading="lazy" data-m>`:emptyPhoto}</span><span>${esc(c)}</span></button>`;
   }).join('');
   $('cats').hidden=!matchingCats.length;
   $('menuHeading').hidden=!!query;
@@ -497,7 +502,7 @@ function sheetOpen(h){$('shb').innerHTML=h;const s=$('sheet');s.hidden=false;voi
 function sheetClose(now){const s=$('sheet');if(s.hidden)return;s.classList.remove('on');if(now){s.hidden=true;return}setTimeout(()=>{if(!s.classList.contains('on'))s.hidden=true},200)}
 function openCats(){sheetOpen(`<div class="sht">Kategoriyalar</div><div class="shl">${CATS.map(c=>`<button class="shi" data-c="${esc(c)}"><span>${esc(c)}</span><em>${menu.filter(m=>m.c===c).length}</em></button>`).join('')}</div>`)}
 function openDel(){const mn=CFG.minOn&&CFG.minSum>0?CFG.minSum:0;sheetOpen(`<div class="sht">Yetkazish shartlari</div><div class="shl">${CFG.delOn?`<div class="shr"><span>Birinchi 1 km</span><b>${fmt(CFG.delFirst)}</b></div><div class="shr"><span>Keyingi har bir km</span><b>${fmt(CFG.delKm)}</b></div><div class="shr"><span>Narx manzilingizga qarab avtomatik hisoblanadi</span></div>`:''}${mn?`<div class="shr"><span>Minimal buyurtma</span><b>${fmt(mn)}</b></div>`:''}</div>`)}
-function openDish(id){const m=by(id);if(!m)return;sheetOpen(`<div class="dsi">${m.img?`<img src="${esc(m.img)}" alt="${esc(m.n)}">`:`<div class="dph">${mono(m)}</div>`}</div><h3 class="dsn">${esc(m.n)}</h3>${m.d?`<p class="dsd">${esc(m.d)}</p>`:''}<div class="pb dsb" data-id="${m.id}">${pctl(m)}</div>`)}
+function openDish(id){const m=by(id);if(!m)return;sheetOpen(`<div class="dsi">${pimg(m)}</div><h3 class="dsn">${esc(m.n)}</h3>${m.d?`<p class="dsd">${esc(m.d)}</p>`:''}<div class="pb dsb" data-id="${m.id}">${pctl(m)}</div>`)}
 /* sahifalar (orqaga tugmasi, brauzer va Telegram "Orqaga" bilan ishlaydi) */
 const syncBB=()=>{try{(pages.length||axOpen)?TW.BackButton.show():TW.BackButton.hide()}catch(e){}document.body.classList.toggle('pgo',pages.length>0||axOpen)};
 function syncFab(){const f=$('fab'),r=$('menu').getBoundingClientRect();f.hidden=!(pages.includes('pgcat')||(r.top<innerHeight*.65&&r.bottom>innerHeight*.25))||pages.some(p=>p!=='pgcat')}
