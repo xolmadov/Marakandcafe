@@ -348,7 +348,22 @@ body{padding-bottom:var(--dockh)}
 #menu .pi{aspect-ratio:1;border-radius:16px}
 #menu .pn{font-size:13px;padding:8px 2px}
 #menu .menu-heading{font:700 24px var(--sans);text-align:left;margin:24px 0 8px}
-@media(max-width:600px){#menu .ct{flex-basis:74px;font-size:11.5px}.cat-cover{height:56px;width:56px;border-radius:17px}#menu .cth{font-size:18px}}
+.cat-cover img,.pi img,.dsi img,.crm img{object-fit:contain}
+@media(max-width:700px){
+  #menu>.w{padding:0}
+  #menu .menu-tools,#menu .cs{border:0;border-radius:20px;margin:8px 0 0}
+  #menu .menu-tools{padding:8px 16px 12px}
+  #menu .sr input{height:44px;border:0}
+  #menu .sr input:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+  #menu .ct{flex-basis:74px;padding:0;gap:5px;font-size:11.5px}
+  .cat-cover{height:56px;width:56px;border-radius:15px}
+  #menu .menu-heading{display:none}
+  #menu .cth{font-size:18px;padding:0 0 10px}
+  #menu .cs{padding-top:14px}
+  #menu .pi{aspect-ratio:4/3;border-radius:12px}
+  #menu .st2,#menu .mut,#menu .gr{margin-inline:16px}
+  .hd .w{height:60px}.hd img{height:50px;width:50px}
+}
 </style>
 </head>
 <body>
