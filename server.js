@@ -232,6 +232,7 @@ const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',coo
 function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
   let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n📍 ${h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
+  if(o.ik)t+='\n'+(o.ik.st==='ok'?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb||''))}-stol</b>`:o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
   if(L.length)t+='\n━━━━━━━━\n'+L.map(e=>`${LG[e.k]}: <b>${h(e.by||'')}</b>${RT[e.r]||''} · ${tm(e.t)}`).join('\n');
   return t}
@@ -243,6 +244,7 @@ function kb(o,role){
     if(o.st===0)r=[[btn('Qabul qilish','acc',o),btn('Bekor qilish','cx',o)]];
     else if(o.st===1&&kst(o)===1)r=[[btn('Tayyorlanmoqda','cook',o)],[btn('Bekor qilish','cx',o)]];
     else if(o.st===1&&kst(o)===2)r=[[btn('Tayyor','rdy',o)],[btn('Bekor qilish','cx',o)]];
+    if(o.ik&&o.ik.st==='err'&&o.st<3)r.push([btn('🔁 Kassaga qayta yuborish','ik',o)]);
   }else{
     if(o.st===1)r=[[o.cr?btn('Yoʻlda','way',o):btn('Qabul qilish','cl',o)]];
     else if(o.st===2)r=[[btn('Yetkazildi','dl',o)]];
@@ -326,13 +328,36 @@ async function after(o,k){
   await Promise.allSettled([renderChats(o),notifyUser(o,k)]);
   if(KEEP===0&&o.st>=3)await purge().catch(()=>{});
 }
+// ---- Buyurtmani iiko kassasiga ("Доставка" zalidagi stolga) yuborish. IIKO_ORDERS=1 boʻlsa ishlaydi ----
+const ikBusy=new Set();
+async function iikoSend(o){
+  if(!IK.orders||ikBusy.has(o.id))return;ikBusy.add(o.id);
+  o.ik={st:'wait',t:Date.now()};await saveOrder(o).catch(()=>{});await renderChats(o);
+  try{
+    const r=await IK.createTableOrder(o);
+    o.ik={st:'ok',t:Date.now(),sec:r.section,tb:r.table,id:r.orderId};
+    console.log(`iiko: buyurtma #${o.id} → ${r.section}, ${r.table}-stol`);
+  }catch(e){
+    o.ik={st:'err',t:Date.now(),err:cl(e.message,200),...(e.table?{sec:e.section,tb:e.table}:{})};
+    console.error(`iiko: buyurtma #${o.id} kassaga tushmadi:`,e.message);
+    if(tgOn())tgCall('sendMessage',{chat_id:CH_A,text:`⚠️ Buyurtma #${o.id} iiko kassasiga tushmadi: ${h(o.ik.err)}\nKassada "Доставка" zalini tekshiring. Tushmagan boʻlsa, buyurtma xabaridagi "Kassaga qayta yuborish" tugmasini bosing.`,parse_mode:'HTML'}).catch(()=>{});
+  }finally{ikBusy.delete(o.id)}
+  await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
+  await renderChats(o);
+}
 const answer=(id,text,alert)=>tgCall('answerCallbackQuery',{callback_query_id:id,text,show_alert:!!alert}).catch(()=>{});
 async function onCb(cq){
-  const m=/^o\|(\d+)\|(acc|cx|way|dl|cl|cook|rdy)$/.exec(cq.data||''),chat=cq.message&&cq.message.chat?String(cq.message.chat.id):'';
+  const m=/^o\|(\d+)\|(acc|cx|way|dl|cl|cook|rdy|ik)$/.exec(cq.data||''),chat=cq.message&&cq.message.chat?String(cq.message.chat.id):'';
   const role=chat&&chat===CH_A?'a':chat&&CH_C&&chat===CH_C?'c':null;
   if(!m||!role)return answer(cq.id);
   const o=db.orders.find(x=>x.id===+m[1]);
   if(!o)return answer(cq.id,'Buyurtma topilmadi (arxivdan oʻchirilgan boʻlishi mumkin)',true);
+  if(m[2]==='ik'){
+    if(role!=='a'||!IK.orders)return answer(cq.id,'Bu tugma ishlamaydi',true);
+    if(!o.ik||o.ik.st!=='err'||ikBusy.has(o.id))return answer(cq.id,o.ik&&o.ik.st==='ok'?'Buyurtma allaqachon kassaga tushgan':'Yuborilmoqda, kuting',true);
+    await answer(cq.id,'Kassaga qayta yuborilmoqda…',false);
+    return void iikoSend(o);
+  }
   const res=transition(o,m[2],{id:cq.from.id,name:nm(cq.from),r:role});
   if(!res.ok){await answer(cq.id,res.msg,true);return void renderChats(o)}
   await answer(cq.id,res.msg,false);
@@ -559,7 +584,7 @@ const server=http.createServer(async(req,res)=>{try{
     const now=Date.now(),L=(ordT.get(ip)||[]).filter(t=>now-t<6e5);
     if(L.length>=6)return send(res,429,{error:'Juda koʻp buyurtma. Birozdan keyin urinib koʻring'});
     const items=[],gone=[];let total=0;
-    for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=menuSrc().find(x=>String(x.id)===String(it.id)&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({n:m.n,q,p:m.p});total+=m.p*q}}
+    for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=menuSrc().find(x=>String(x.id)===String(it.id)&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({...(IK.on?{id:String(m.id),...(m.sz?{sz:m.sz}:{})}:{}),n:m.n,q,p:m.p});total+=m.p*q}}
     if(gone.length)return send(res,400,{error:'Hozir tugagan: '+gone.join(', ')+'. Ularni savatdan olib tashlang'});
     const name=cl(b.name,60),addr=cl(b.addr,260)||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
     if(!items.length)return send(res,400,{error:'Savat boʻsh yoki taomlar mavjud emas'});
@@ -576,7 +601,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
     await saveOrder(o).catch(e=>console.error('Buyurtmani saqlash xatosi:',e.message));
     send(res,200,{id:o.id,total:o.total,sub:o.sub,fee:o.fee,km:o.km});
-    tg(o).then(ok=>{o.tg=ok;return saveOrder(o)}).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
+    tg(o).then(ok=>{o.tg=ok;return saveOrder(o)}).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message)).then(()=>{if(IK.orders)return iikoSend(o)});
     return;
   }
   if(u==='/api/login'){

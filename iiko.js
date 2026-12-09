@@ -1,7 +1,7 @@
 'use strict';
 // iiko Cloud API integratsiyasi: menyu (kategoriya, taom, narx) va stop-listni iiko'dan oladi va keshlaydi.
 // Maxfiy kalitlar FAQAT environment o'zgaruvchilaridan o'qiladi (IIKO_APP_ID, IIKO_CLIENT_SECRET, IIKO_API_KEY).
-// Bu bosqichda faqat o'qish: buyurtma iiko'ga yuborilmaydi.
+// Buyurtma iiko kassasiga faqat IIKO_ORDERS=1 boʻlsa yuboriladi ("Доставка" zalidagi stolga).
 module.exports = function createIiko({ env: E, persist, log = console }) {
   const BASE = (E.IIKO_BASE_URL || 'https://api-ru.iiko.services').replace(/\/+$/, '');
   const APP_ID = (E.IIKO_APP_ID || '').trim();
@@ -265,6 +265,83 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     S.stops = m; S.stopAt = Date.now(); apply();
   }
 
+  // ---------- Buyurtmani kassaga (stolga) yuborish ----------
+  // IIKO_ORDERS=1 boʻlsa yoqiladi. Buyurtma "Доставка" zalidagi stolga ochiladi, oshxonaga oʻzi ketmaydi:
+  // kassir koʻrib tasdiqlaydi (iikoWeb da "Автоматическая сервисная печать заказов на стол" oʻchiq turishi kerak).
+  const ORDERS = on && /^(1|true|yes)$/i.test(String(E.IIKO_ORDERS || '').trim());
+  const SECTION = (E.IIKO_TABLE_SECTION || 'Доставка').trim().toLowerCase();
+  const T = { tg: '', tables: [], name: '', at: 0 };
+  async function terminalGroup() {
+    const fixed = (E.IIKO_TERMINAL_GROUP_ID || '').trim();
+    if (fixed) return fixed;
+    S.termAt = 0; await syncTerminals();
+    if (!S.terminals.length) throw new Error('iiko: terminal guruh topilmadi (kassa Cloud API ga ulanmagan boʻlishi mumkin)');
+    return S.terminals[0].id;
+  }
+  async function deliveryTables(force) {
+    if (!force && T.tables.length && Date.now() - T.at < 36e5) return T;
+    const tg = await terminalGroup();
+    const j = await call('/api/1/reserve/available_restaurant_sections', { terminalGroupIds: [tg], returnSchema: false }, 30000);
+    const secs = j.restaurantSections || [];
+    const sec = secs.find(s => String(s.name || '').trim().toLowerCase() === SECTION);
+    if (!sec) throw new Error(`iiko: "${E.IIKO_TABLE_SECTION || 'Доставка'}" zali topilmadi. Mavjud zallar: ${secs.map(s => s.name).join(', ').slice(0, 300) || 'yoʻq'}`);
+    const tables = (sec.tables || []).filter(t => t && t.id && !t.isDeleted).sort((a, b) => (+a.number || 0) - (+b.number || 0));
+    if (!tables.length) throw new Error(`iiko: "${sec.name}" zalida stol yoʻq`);
+    Object.assign(T, { tg, tables, name: String(sec.name).trim(), at: Date.now() });
+    return T;
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // iiko buyruq natijasini kutadi: Success / Error (eng koʻpi ~60 soniya)
+  async function waitCommand(correlationId) {
+    for (let i = 0; i < 20; i++) {
+      await sleep(3000);
+      const j = await call('/api/1/commands/status', { organizationId: await ensureOrg(), correlationId }, 30000).catch(e => ({ state: 'InProgress', _e: e }));
+      if (j.state === 'Success') return { ok: true };
+      if (j.state === 'Error') {
+        const x = j.exception || {};
+        return { ok: false, err: short(x.message || x.description || x.code || JSON.stringify(x)) || 'iiko Error' };
+      }
+    }
+    return { ok: false, err: 'iiko javobini kutish vaqti tugadi (kassa oflayn boʻlishi mumkin)' };
+  }
+  // o: { id, name, phone, addr, note, fee, total, items:[{ id, sz, n, q, p }] }
+  async function createTableOrder(o) {
+    if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
+    const org = await ensureOrg(), t = await deliveryTables(false);
+    const table = t.tables[Math.abs(+o.id || 0) % t.tables.length];
+    const info = [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ').slice(0, 480);
+    const items = (o.items || []).filter(i => i.id && i.q > 0).map((i, k) => ({
+      type: 'Product', productId: String(i.id), amount: +i.q, price: +i.p,
+      ...(i.sz ? { productSizeId: i.sz } : {}),
+      ...(k === 0 ? { comment: info } : {}),
+    }));
+    if (!items.length) throw new Error('Buyurtmada iiko taomi yoʻq');
+    const phone = String(o.phone || '').replace(/[^\d+]/g, '');
+    const full = {
+      externalNumber: String(o.id), tableIds: [table.id], items,
+      ...(phone ? { phone } : {}),
+      ...(o.name ? { customer: { name: String(o.name).slice(0, 60), type: 'one-time' } } : {}),
+      externalData: [{ key: 'dostavka', value: info, isPublic: true }],
+    };
+    const send = order => call('/api/1/order/create', { organizationId: org, terminalGroupId: t.tg, order }, 60000);
+    let j;
+    try { j = await send(full); }
+    catch (e) {
+      if (e.status !== 400) throw e;
+      // Ixtiyoriy maydonlar sabab 400 boʻlsa, minimal shakl bilan qayta urinamiz (maʼlumot taom izohida qoladi)
+      log.error('iiko order/create 400, minimal shakl bilan qayta:', short(e.message));
+      j = await send({ externalNumber: String(o.id), tableIds: [table.id], items });
+    }
+    const res = { table: table.number || table.name || '', section: t.name, orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
+    const ci = j.orderInfo && j.orderInfo.creationStatus;
+    if (ci === 'Error') { const x = j.orderInfo.errorInfo || {}; throw Object.assign(new Error(short(x.message || x.description || 'iiko Error')), res); }
+    if (ci !== 'Success' && res.correlationId) {
+      const w = await waitCommand(res.correlationId);
+      if (!w.ok) throw Object.assign(new Error(w.err), res);
+    }
+    return res;
+  }
+
   // ---------- Rejalashtirish ----------
   const busy = { m: false, s: false };
   const fail = (what, e) => {
@@ -315,13 +392,13 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   async function refresh() { await runMenu(true); await runStops(); return status(); }
 
   const status = () => ({
-    on, ready: S.base.length > 0, org: S.orgName || S.orgId, revision: S.revision,
+    on, orders: ORDERS, ready: S.base.length > 0, org: S.orgName || S.orgId, revision: S.revision,
     items: S.base.length, cats: S.cats.length, stopped: S.menu.filter(x => x.stop).length,
     menuAt: S.menuAt, stopAt: S.stopAt, err: S.err, errAt: S.errAt, skipped: S.skipped, terminals: S.terminals.length,
   });
 
   return {
-    on, start, refresh, status, notifyStops,
+    on, orders: ORDERS, start, refresh, status, notifyStops, createTableOrder, deliveryTables,
     menu: () => S.menu,
     cats: () => S.cats,
     find: id => S.menu.find(x => x.id === String(id)),
