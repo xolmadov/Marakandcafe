@@ -372,6 +372,8 @@ body{padding-bottom:var(--dockh)}
   #menu .st2,#menu .mut,#menu .gr{margin-inline:16px}
   .hd .w{height:60px}.hd img{height:50px;width:50px}
 }
+.orderNotice{width:min(100%,640px);margin:0 auto;padding:14px 18px;background:#382f20;color:#f2dca8;border-bottom:1px solid #d6a84f55;font-size:14px;line-height:1.5}
+.orderNotice b{display:block;color:#fff;font-size:16px;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -394,8 +396,8 @@ body{padding-bottom:var(--dockh)}
 <button class="fab" id="fab" hidden aria-label="Kategoriyalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
 <div class="sheet" id="sheet" hidden><div class="shb" id="shb"></div></div>
 <div class="pg" id="pgcat" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b id="cattl"></b><i></i></div><div class="pgb" id="catb"><div class="gr" id="catgr"></div></div></div>
-<div class="pg" id="pgc" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Savatcha</b><button id="cclr" aria-label="Savatchani tozalash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div><div class="pgb"><div id="lines"></div><div class="mnw" id="cmin" hidden></div><div class="cem" id="cempty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><br>Savatchangiz boʻsh.<br>Menyudan taom tanlang.</div></div><div class="pft"><div class="pt"><b id="ctot"></b><span>Umumiy</span></div><button class="pbn" id="cnext">Davom etish</button></div></div>
-<div class="pg" id="pgk" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Buyurtma berish</b><i></i></div><div class="pgb"><div class="ckw"><label>Ismingiz</label><input class="f" id="fn" autocomplete="name" placeholder="Ismingizni kiriting">
+<div class="pg" id="pgc" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Savatcha</b><button id="cclr" aria-label="Savatchani tozalash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div><div id="cartNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div id="lines"></div><div class="mnw" id="cmin" hidden></div><div class="cem" id="cempty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><br>Savatchangiz boʻsh.<br>Menyudan taom tanlang.</div></div><div class="pft"><div class="pt"><b id="ctot"></b><span>Umumiy</span></div><button class="pbn" id="cnext">Davom etish</button></div></div>
+<div class="pg" id="pgk" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Buyurtma berish</b><i></i></div><div id="checkoutNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div class="ckw"><label>Ismingiz</label><input class="f" id="fn" autocomplete="name" placeholder="Ismingizni kiriting">
 <label>Telefon raqami</label><input class="f" id="fp" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
 <button type="button" class="adr" id="adr"><span class="adi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><span class="adt"><small>Yetkazish manzili</small><b id="adv" class="ph">Xaritadan manzilni tanlang</b></span><svg class="adc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
 <div class="ade"><input id="fe" placeholder="Kirish yoʻlagi" maxlength="12" autocomplete="off"><input id="ff" placeholder="Qavat" inputmode="numeric" maxlength="4" autocomplete="off"><input id="fk" placeholder="Xona" maxlength="8" autocomplete="off"></div>
@@ -451,7 +453,7 @@ document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&
 
 let ORD=[],menu=[],cat='Hammasi',cart={},qs='';
 const CSPV=[];document.addEventListener('securitypolicyviolation',e=>{CSPV.push(e.violatedDirective+' ← '+e.blockedURI)});
-let Q={idle:1},qT=0,qSeq=0,cfgT=0,pick=null,padr=''; // Q: yetkazish narxi holati
+let Q={idle:1},qT=0,qSeq=0,cfgSeq=0,submitting=false,pick=null,padr=''; // Q: yetkazish narxi holati
 try{cart=JSON.parse(localStorage.getItem('mc')||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem('mc',JSON.stringify(cart))}catch(e){}};
 const by=id=>menu.find(m=>m.id==id),ids=()=>Object.keys(cart).filter(i=>{const m=by(i);return m&&!m.stop});
@@ -484,7 +486,21 @@ function drawMenu(){
   }
   $('sections').innerHTML=CATS.map(c=>`<section class="cs"><button class="cth" data-c="${esc(c)}"><span>${esc(c)}</span><span class="cat-more">Hammasi ${SR}</span></button><div class="rwrap"><button class="ra l" data-ra="-1" aria-label="Oldingi">${SL}</button><div class="rw">${groups.get(c).slice(0,12).map(pcard).join('')}</div><button class="ra r" data-ra="1" aria-label="Keyingi">${SR}</button></div></section>`).join('');
 }
+function drawOrdering(){
+  const state=CFG.ordering||{};
+  for(const id of ['cartNotice','checkoutNotice']){
+    const el=$(id);
+    el.hidden=!state.closed;
+    if(state.closed&&el.dataset.message!==state.message){
+      el.dataset.message=state.message;
+      el.innerHTML='<b>Hozir buyurtma qabul qilmayapmiz</b>'+esc(state.message);
+    }
+  }
+  $('cnext').textContent=state.closed?'Qabul yopiq':'Davom etish';
+  $('go').textContent=state.closed?'Qabul yopiq':'Buyurtma berish';
+}
 function drawCart(){
+  drawOrdering();
   const n=cnt(),sb=tot(),dk=$('dock');
   $('cn').textContent=n;$('ct').textContent=fmt(sb);
   dk.hidden=!n;$('dct').textContent=fmt(sb);const mn=CFG.minOn&&CFG.minSum>0?CFG.minSum:0,low=n>0&&mn>0&&sb<mn;
@@ -492,7 +508,7 @@ function drawCart(){
   const cm=$('cmin');cm.hidden=!low;if(low)cm.innerHTML=`Minimal buyurtma summasi <b>${fmt(mn)}</b>. Yana <b>${fmt(mn-sb)}</b> qoʻshing.`;
   document.documentElement.style.setProperty('--dockh',n?dk.offsetHeight+'px':'0px');
   $('lines').innerHTML=ids().map(i=>{const m=by(i);return `<div class="crl"><div class="crm">${pimg(m)}</div><div class="cri"><b>${esc(m.n)}</b><span>${fmt(m.p)}</span></div><div class="crq"><button data-d="${i}" aria-label="Kamaytirish">−</button><b>${cart[i]}</b><button data-i="${i}" aria-label="Koʻpaytirish">+</button></div></div>`}).join('');
-  $('cempty').hidden=n>0;$('ctot').textContent=fmt(sb);$('cnext').disabled=!n||low;
+  $('cempty').hidden=n>0;$('ctot').textContent=fmt(sb);$('cnext').disabled=!n||low||!!CFG.ordering?.closed;
   drawCk();
   syncFab();
 }
@@ -562,11 +578,28 @@ let lastPh='';
 $('fp').addEventListener('input',e=>{const el=e.target;let d=phDigits(el.value);const pv=phDigits(lastPh);if(e.inputType==='deleteContentBackward'&&d===pv&&pv.length)d=pv.slice(0,-1);el.value=lastPh=phFmt(d)});
 $('fp').onfocus=()=>{if(!$('fp').value)$('fp').value=lastPh='+998 '};
 /* ---- yetkazish narxi: server hisoblaydi (xarita nuqtasi yoki yozilgan manzil boʻyicha) ---- */
-async function refreshCfg(){if(Date.now()-cfgT<15000)return;cfgT=Date.now();try{const r=await fetch('/api/cfg',{cache:'no-store'});if(r.ok){Object.assign(CFG,await r.json());drawCart()}}catch(e){}}
+async function refreshCfg(){
+  const seq=++cfgSeq;
+  try{
+    const r=await fetch('/api/cfg',{cache:'no-store'});
+    if(!r.ok)return;
+    const data=await r.json();
+    if(seq!==cfgSeq)return;
+    Object.assign(CFG,data);
+    $('hrs').textContent=CFG.hours;
+    $('stt').querySelector('div:last-child b').textContent=CFG.hours.replace(/ /g,'');
+    drawCart();
+  }catch{}
+}
+function checkHours(){
+  if(!document.hidden&&pages.some(p=>p==='pgc'||p==='pgk'))refreshCfg();
+}
+setInterval(checkHours,30000);
+document.addEventListener('visibilitychange',checkHours);
 function drawCk(){
   drawAddr();
   const sb=tot(),on=!!CFG.delOn,ok=on&&Q.ok,fee=ok?Q.fee:0;
-  $('tot').textContent=fmt(sb+fee);$('totl').textContent=on&&!ok?'Yetkazishsiz':'Jami';$('go').disabled=on&&!!Q.busy;
+  $('tot').textContent=fmt(sb+fee);$('totl').textContent=on&&!ok?'Yetkazishsiz':'Jami';$('go').disabled=submitting||!!CFG.ordering?.closed||(on&&!!Q.busy);
   $('smf').textContent=fmt(sb);
   $('smd').hidden=!on||(!ok&&!Q.busy);
   if(on){$('smdl').textContent='Yetkazish'+(ok?` (${Q.km} km)`:'');$('smdv').textContent=Q.busy?'hisoblanmoqda…':ok?fmt(Q.fee):''}
@@ -756,15 +789,17 @@ $('go').onclick=async()=>{
   const b=$('go');$('er').textContent='';if(phDigits($('fp').value).length!==9){$('er').textContent='Telefon raqamini toʻliq kiriting: +998 XX XXX XX XX';$('fp').focus();return}
   if(!pick){$('er').textContent='Yetkazish manzilini xaritadan tanlang';const ad=$('adr');ad.scrollIntoView({block:'center',behavior:'smooth'});ad.classList.add('shk');setTimeout(()=>ad.classList.remove('shk'),600);return}
   const ex=[['fe','kirish'],['ff','qavat'],['fk','xona']].map(([i,t])=>$(i).value.trim()&&$(i).value.trim()+'-'+t).filter(Boolean).join(', '),adr=[(padr||'Xaritada belgilangan nuqta').slice(0,170),ex].filter(Boolean).join(', ');
-  b.disabled=true;
+  submitting=true;b.disabled=true;
   const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',lat:pick?pick.lat:null,lng:pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
   const snap={phone:o.phone.trim(),addr:o.addr.trim(),total:tot(),items:ids().map(i=>({n:by(i).n,q:cart[i],p:by(i).p}))};
   try{
     const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json',...tgH()},body:JSON.stringify(o)});
-    const d=await r.json();if(!r.ok)throw new Error(d.error||'Xatolik');
+    const d=await r.json();
+    if(!r.ok&&d.ordering?.closed){cfgSeq++;CFG.ordering=d.ordering;drawCart();return}
+    if(!r.ok)throw new Error(d.error||'Xatolik');
     Object.assign(snap,{total:d.total,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT){hap();loadMy()}
   }catch(e){reloadMenu();$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
-  b.disabled=false;
+  finally{submitting=false;drawCk()}
 };
 /* ====== Telegram Mini App: profil, "Mening buyurtmalarim", jonli holat ====== */
 let INIT='',TW=null,MY=null,axOpen=false,myT=0,pre=false;

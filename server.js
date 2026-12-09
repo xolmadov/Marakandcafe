@@ -28,14 +28,18 @@ const seedSlides=[
 {id:4,a:1,k:'Kofe olib ketish',h:'Kafemizga *xush kelibsiz*',p:'Qulay muhit, serviz dasturxon va mehmondoʻst xizmat. Kofeni oʻzingiz bilan olib ketishingiz ham mumkin.',b:'Manzilimiz',l:'#contact',i1:'/photos/p1.jpg',i2:'/photos/p3.jpg',ic:'clock',bt:'07:00 – 23:00',bs:'Ish vaqti'}];
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
-const SET_DEF={phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,yandexKey:'',yandexGeoKey:''};
+const hours=require('./hours');
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,yandexKey:'',yandexGeoKey:''};
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
-const cleanSettings=s=>{s=s||{};return{phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0))}};
+const cleanSettings=s=>{s=s||{};return{
+  scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
+  opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0))}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
-const cfgPub=()=>{const c=cfgFull();return{phone:c.phone,address:c.address,hours:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
+const cfgPub=()=>{const c=cfgFull();return{ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
 const UA='MarakandCafe/1.0',OSRM=(E.OSRM_URL||'https://router.project-osrm.org').replace(/\/+$/,''),YGEO=E.YANDEX_GEO_URL||'https://geocode-maps.yandex.ru/1.x/',NOM=(E.NOMINATIM_URL||'https://nominatim.openstreetmap.org').replace(/\/+$/,''),MAXKM=+E.DELIVERY_MAX_KM||60;
 const rad=x=>x*Math.PI/180,hav=(a,b,c,d)=>{const x=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(x))};
@@ -293,7 +297,7 @@ function transition(o,k,by){
   const r=by.r,cur=o.st,bad=msg=>({ok:false,msg});
   if(cur===3)return bad('Buyurtma allaqachon yetkazilgan');
   if(cur===4)return bad('Buyurtma bekor qilingan');
-  if(r==='a'){
+  if(r==='a'||r==='p'){
     if(k==='acc'){if(cur!==0)return bad('Buyurtma allaqachon qabul qilingan')}
     else if(k==='cx'){if(cur>1)return bad('Yoʻlga chiqqan buyurtmani bekor qilib boʻlmaydi')}
     else if(k==='cook'){if(cur!==1)return bad('Avval buyurtmani qabul qiling');if(kst(o)>1)return bad('Allaqachon tayyorlanmoqda')}
@@ -316,15 +320,21 @@ function transition(o,k,by){
   }
   return{ok:true,msg:{acc:'Qabul qilindi',cook:'Tayyorlanmoqda deb belgilandi',rdy:'Tayyor deb belgilandi',cl:'Buyurtma sizda',way:'Yoʻlda deb belgilandi',dl:'Yetkazildi deb belgilandi',cx:'Bekor qilindi'}[k]};
 }
-// Admin paneldan (zaxira usul) holatni toʻgʻridan-toʻgʻri oʻzgartirish
-function panelSet(o,st){
-  const k=['re','acc','way','dl','cx'][st],prev=o.st;
-  o.st=st;o.done=st>=3?Date.now():null;(o.log||(o.log=[])).push({k,t:Date.now(),by:'Panel',uid:0,r:'p'});
-  if(o.uid){if(st===3&&prev!==3)userDelivered(o);else if(prev===3&&st!==3)userDelivered(o,true)}
-  return k;
+// Panel va Telegram bir xil ketma-ketlikdan foydalanadi.
+function panelAction(o,k){
+  if(['acc','cook','rdy','cx'].includes(k))
+    return transition(o,k,{r:'p',id:0,name:'Admin'});
+  // Panel kuryer nomidan buyurtmani oʻziga biriktirmaydi.
+  if((k==='way'&&o.st===1&&kst(o)===3)||(k==='dl'&&o.st===2)){
+    const t=Date.now();
+    (o.log||(o.log=[])).push({k,t,by:'Admin',uid:0,r:'p'});
+    o.st=KST[k];o.done=k==='dl'?t:null;
+    return {ok:true};
+  }
+  return {ok:false,msg:'Buyurtma holati oʻzgargan. Roʻyxatni yangilang.'};
 }
-async function after(o,k){
-  await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
+async function after(o,k,saved=false){
+  if(!saved)await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
   await Promise.allSettled([renderChats(o),notifyUser(o,k)]);
   if(KEEP===0&&o.st>=3)await purge().catch(()=>{});
 }
@@ -543,7 +553,7 @@ const server=http.createServer(async(req,res)=>{try{
       if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});
       const l=Object.values(db.users).sort((a,b)=>b.t1-a.t1);return send(res,200,{total:l.length,users:l.slice(0,500)});
     }
-    if(u==='/api/admin/data')return authed(req)?send(res,200,{menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
+    if(u==='/api/admin/data')return authed(req)?send(res,200,{menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
@@ -581,6 +591,13 @@ const server=http.createServer(async(req,res)=>{try{
     try{return send(res,200,await quote(b))}catch(e){return send(res,400,{error:e.message})}
   }
   if(u==='/api/order'){
+    const rejectClosed=()=>{
+      const ordering=hours.availability(cfgFull());
+      if(!ordering.closed)return false;
+      send(res,409,{error:ordering.message,ordering});
+      return true;
+    };
+    if(rejectClosed())return;
     if(b.hp)return send(res,200,{id:0});
     const now=Date.now(),L=(ordT.get(ip)||[]).filter(t=>now-t<6e5);
     if(L.length>=6)return send(res,429,{error:'Juda koʻp buyurtma. Birozdan keyin urinib koʻring'});
@@ -595,6 +612,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(!geo)return send(res,400,{error:'Yetkazish manzilini xaritadan tanlang'});
     const cf=cfgFull(),me=minErr(total,cf);if(me)return send(res,400,{error:me});
     let dq={fee:0,km:0};if(cf.delOn){try{dq=await quote(b)}catch(e){return send(res,400,{error:e.message})}}
+    if(rejectClosed())return; // Yetkazish hisoblanayotganda kafe yopilishi mumkin.
     const sub=total,fee=dq.fee||0,gp=dq.lat!=null?{lat:dq.lat,lng:dq.lng}:geo?{lat:+la.toFixed(6),lng:+lo.toFixed(6)}:null;
     const tu=tgUser(req),o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,total:sub+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
     L.push(now);ordT.set(ip,L);db.orders.push(o);
@@ -614,7 +632,21 @@ const server=http.createServer(async(req,res)=>{try{
   }
   if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});
   if(u==='/api/admin/logout')return send(res,200,{ok:1},{'set-cookie':'s=; Path=/; HttpOnly; Max-Age=0'});
-  if(u==='/api/admin/status'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});if(!Number.isInteger(b.st)||b.st<0||b.st>4)return send(res,400,{error:'Holat notoʻgʻri'});if(b.st!==o.st){const k=panelSet(o,b.st);await after(o,k)}return send(res,200,{ok:1})}
+  if(u==='/api/admin/status'){
+    const o=db.orders.find(x=>x.id===b.id);
+    if(!o)return send(res,404,{error:'Buyurtma topilmadi'});
+    if(b.version!==(o.log||[]).length)return send(res,409,{error:'Holat oʻzgargan. Qayta tekshiring.'});
+    const previous={st:o.st,done:o.done,log:[...(o.log||[])]};
+    const result=panelAction(o,b.action);
+    if(!result.ok)return send(res,409,{error:result.msg});
+    try{await saveOrder(o)}catch(e){
+      if(o.log.length===previous.log.length+1)Object.assign(o,previous);
+      return fail(res,e);
+    }
+    if(b.action==='dl'&&o.uid)userDelivered(o);
+    await after(o,b.action,true);
+    return send(res,200,{ok:1});
+  }
   if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});o.tg=await tg(o);try{await saveOrder(o)}catch(e){return fail(res,e)}return send(res,200,{ok:o.tg})}
   if(u==='/api/admin/order-reset'){
     // Tartib iiko dagidek boʻladi. iiko ga hech narsa yozilmaydi.
@@ -639,7 +671,14 @@ const server=http.createServer(async(req,res)=>{try{
   }
   if(u==='/api/admin/bc/send')return bcStart(b,res);
   if(u==='/api/admin/bc/cancel'){if(bc.job&&bc.job.state==='running')bc.job.cancel=true;return send(res,200,{ok:1})}
-  if(u==='/api/admin/settings'&&b.settings&&typeof b.settings==='object'){db.settings=cleanSettings(b.settings);try{await saveK('settings')}catch(e){return fail(res,e)}return send(res,200,{ok:1,settings:cfgFull(),ymap:!!cfgPub().yandexKey})}
+  if(u==='/api/admin/settings'&&b.settings&&typeof b.settings==='object'){
+    const next={...cfgFull(),...b.settings};
+    if(!hours.valid(next))return send(res,400,{error:'Ochilish va yopilish vaqtlarini HH:MM formatida, bir-biridan farqli kiriting.'});
+    const prev=db.settings;
+    db.settings=cleanSettings(next);
+    try{await saveK('settings')}catch(e){db.settings=prev;return fail(res,e)}
+    return send(res,200,{ok:1,settings:cfgFull(),ordering:hours.availability(cfgFull()),ymap:!!cfgPub().yandexKey})
+  }
   if(u==='/api/admin/slides'&&Array.isArray(b.slides)){db.slides=b.slides.slice(0,20).map(cleanSlide).filter(s=>s.h);try{await saveK('slides')}catch(e){return fail(res,e)}gc();return send(res,200,{ok:1,slides:db.slides})}
   if(u==='/api/admin/about'&&b.about&&typeof b.about==='object'){db.about=cleanAbout(b.about);try{await saveK('about')}catch(e){return fail(res,e)}gc();return send(res,200,{ok:1,about:db.about})}
   if(u==='/api/admin/gallery'&&Array.isArray(b.gallery)){db.gallery=b.gallery.slice(0,60).map(cleanGal).filter(g=>g.img);try{await saveK('gallery')}catch(e){return fail(res,e)}gc();return send(res,200,{ok:1,gallery:db.gallery})}
