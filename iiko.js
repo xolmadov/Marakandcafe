@@ -307,8 +307,16 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   // o: { id, name, phone, addr, note, fee, total, items:[{ id, sz, n, q, p }] }
   async function createTableOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
-    const org = await ensureOrg(), t = await deliveryTables(false);
-    const table = t.tables[Math.abs(+o.id || 0) % t.tables.length];
+    const org = await ensureOrg();
+    // Stollar iiko Cloud dan kelmasa (zallar roʻyxati boʻsh), buyurtma stolsiz ochiladi: kassada umumiy buyurtmalar roʻyxatida chiqadi
+    let t, table = null;
+    try { t = await deliveryTables(false); table = t.tables[Math.abs(+o.id || 0) % t.tables.length]; }
+    catch (e) {
+      if (/^(0|false|no)$/i.test(String(E.IIKO_NO_TABLE_FALLBACK || '').trim())) throw e;
+      log.error('iiko: stol topilmadi, buyurtma stolsiz yuboriladi —', short(e.message));
+      t = { tg: await terminalGroup(), name: 'stolsiz', tables: [] };
+    }
+    const tbl = table ? { tableIds: [table.id] } : {};
     const info = [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ').slice(0, 480);
     const items = (o.items || []).filter(i => i.id && i.q > 0).map((i, k) => ({
       type: 'Product', productId: String(i.id), amount: +i.q, price: +i.p,
@@ -318,7 +326,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     if (!items.length) throw new Error('Buyurtmada iiko taomi yoʻq');
     const phone = String(o.phone || '').replace(/[^\d+]/g, '');
     const full = {
-      externalNumber: String(o.id), tableIds: [table.id], items,
+      externalNumber: String(o.id), ...tbl, items,
       ...(phone ? { phone } : {}),
       ...(o.name ? { customer: { name: String(o.name).slice(0, 60), type: 'one-time' } } : {}),
       externalData: [{ key: 'dostavka', value: info, isPublic: true }],
@@ -330,9 +338,9 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       if (e.status !== 400) throw e;
       // Ixtiyoriy maydonlar sabab 400 boʻlsa, minimal shakl bilan qayta urinamiz (maʼlumot taom izohida qoladi)
       log.error('iiko order/create 400, minimal shakl bilan qayta:', short(e.message));
-      j = await send({ externalNumber: String(o.id), tableIds: [table.id], items });
+      j = await send({ externalNumber: String(o.id), ...tbl, items });
     }
-    const res = { table: table.number || table.name || '', section: t.name, orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
+    const res = { table: table ? (table.number || table.name || '') : '', section: t.name, orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
     const ci = j.orderInfo && j.orderInfo.creationStatus;
     if (ci === 'Error') { const x = j.orderInfo.errorInfo || {}; throw Object.assign(new Error(short(x.message || x.description || 'iiko Error')), res); }
     if (ci !== 'Success' && res.correlationId) {
