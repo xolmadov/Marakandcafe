@@ -284,7 +284,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     const j = await call('/api/1/reserve/available_restaurant_sections', { terminalGroupIds: [tg], returnSchema: false }, 30000);
     const secs = j.restaurantSections || [];
     const sec = secs.find(s => String(s.name || '').trim().toLowerCase() === SECTION);
-    if (!sec) throw new Error(`iiko: "${E.IIKO_TABLE_SECTION || 'Доставка'}" zali topilmadi. Mavjud zallar: ${secs.map(s => s.name).join(', ').slice(0, 300) || 'yoʻq'}`);
+    if (!sec) throw new Error(`iiko: "${E.IIKO_TABLE_SECTION || 'Доставка'}" zali topilmadi. Mavjud zallar: ${secs.map(s => s.name).join(', ').slice(0, 300) || 'yoʻq'} (terminal guruh ${tg}; javob: ${JSON.stringify(j).slice(0, 200)})`);
     const tables = (sec.tables || []).filter(t => t && t.id && !t.isDeleted).sort((a, b) => (+a.number || 0) - (+b.number || 0));
     if (!tables.length) throw new Error(`iiko: "${sec.name}" zalida stol yoʻq`);
     Object.assign(T, { tg, tables, name: String(sec.name).trim(), at: Date.now() });
@@ -340,6 +340,21 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       if (!w.ok) throw Object.assign(new Error(w.err), res);
     }
     return res;
+  }
+
+  // Admin uchun tekshiruv: terminal guruhlar va zallar boʻyicha iiko ning xom javoblari (kalitlarsiz)
+  async function diag() {
+    const out = {}, cut = o => JSON.parse(JSON.stringify(o == null ? null : o, (k, v) => (k === 'schema' ? '[schema]' : v)));
+    const tryIt = async (name, fn) => { try { out[name] = cut(await fn()); } catch (e) { out[name] = { error: String(e.message).slice(0, 400) }; } };
+    let org = '';
+    await tryIt('organization', async () => { org = await ensureOrg(); return { id: org, name: S.orgName }; });
+    await tryIt('terminal_groups', () => call('/api/1/terminal_groups', { organizationIds: [org], includeDisabled: true }));
+    const tgs = [].concat(...((out.terminal_groups || {}).terminalGroups || []).map(x => (x.items || []).map(t => t.id)));
+    await tryIt('sections', () => call('/api/1/reserve/available_restaurant_sections', { terminalGroupIds: tgs, returnSchema: false }, 30000));
+    await tryIt('sections_schema', () => call('/api/1/reserve/available_restaurant_sections', { terminalGroupIds: tgs, returnSchema: true }, 30000));
+    await tryIt('reserve_orgs', () => call('/api/1/reserve/available_organizations', { organizationIds: [org] }, 30000));
+    await tryIt('reserve_terminals', () => call('/api/1/reserve/available_terminal_groups', { organizationIds: [org] }, 30000));
+    return out;
   }
 
   // ---------- Rejalashtirish ----------
@@ -398,7 +413,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   });
 
   return {
-    on, orders: ORDERS, start, refresh, status, notifyStops, createTableOrder, deliveryTables,
+    on, orders: ORDERS, start, refresh, status, notifyStops, createTableOrder, deliveryTables, diag,
     menu: () => S.menu,
     cats: () => S.cats,
     find: id => S.menu.find(x => x.id === String(id)),

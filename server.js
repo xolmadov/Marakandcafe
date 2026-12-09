@@ -527,6 +527,7 @@ const server=http.createServer(async(req,res)=>{try{
       const x=touchUser(tu);
       return send(res,200,{me:{id:x.id,fn:x.fn,ln:x.ln,un:x.un,n:x.n,s:x.s,ph:x.ph,ad:x.ad},orders:db.orders.filter(o=>o.uid===x.id).slice(-30).reverse().map(pub)});
     }
+    if(u==='/api/admin/iiko-diag'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});return send(res,200,await IK.diag())}
     if(u==='/api/admin/bc'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});return send(res,200,bcInfo())}
     if(u==='/api/admin/stats'){
       if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});
