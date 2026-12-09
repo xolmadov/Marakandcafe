@@ -346,7 +346,11 @@ body{padding-bottom:var(--dockh)}
 #menu .rwrap{margin:0 0 0 -16px}#menu .rw{padding:2px 16px 8px;gap:10px}#menu .rw>.pc{flex-basis:clamp(124px,35vw,172px)}
 #menu .pc{border:none;background:transparent;padding:0}
 #menu .pi{aspect-ratio:1;border-radius:16px}
-#menu .pn{font-size:13px;padding:8px 2px}
+.dish-price{display:block;padding:8px 2px 0;color:var(--cr);font:800 15px/1.3 var(--sans)}
+#menu .pn,#catgr .pn{font-size:13px;padding:3px 2px 10px}
+.pp.add-dish{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--y);color:var(--ink);font:700 14px var(--sans);box-shadow:none}
+.add-dish svg{width:17px;height:17px;flex:none}
+.dsb .dish-price{margin-bottom:8px}
 #menu .menu-heading{font:700 24px var(--sans);text-align:left;margin:24px 0 8px}
 .cat-cover,.pi,.dsi,.crm{position:relative}
 .cat-cover:has(img),.pi:has(img),.dsi:has(img),.crm:has(img){background:transparent}
@@ -456,9 +460,10 @@ const tot=()=>ids().reduce((s,i)=>s+by(i).p*cart[i],0),cnt=()=>ids().reduce((s,i
 let CATS=[],pages=[],pageH={},hpush=0,popping=false,tick=0;
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const SL=SVG('<path d="m15 6-6 6 6 6"/>',2),SR=SVG('<path d="m9 6 6 6-6 6"/>',2);
-const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp" data-i="${m.id}">${m.p.toLocaleString('ru-RU')} soʻm</button>`;
+const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp add-dish" data-i="${m.id}" aria-label="${esc(m.n)} — Savatga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13zM8 10V7a4 4 0 0 1 8 0v3" stroke-linejoin="round" stroke-linecap="round"/></svg>Savatga</button>`;
 const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(m.n)}" loading="lazy" decoding="async" data-m>`:emptyPhoto;
-const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div><div class="pn" data-open="${m.id}">${esc(m.n)}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
+const priceLabel=m=>`<strong class="dish-price">${fmt(m.p)}</strong>`;
+const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div>${priceLabel(m)}<div class="pn" data-open="${m.id}">${esc(m.n)}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
 const searchText=value=>String(value).toLowerCase().replace(/[ʻ’‘ʼ`']/g, "'").trim();
 function drawMenu(){
   const have=new Set(menu.map(m=>m.c));CATS=[...ORD.filter(c=>have.has(c)),...[...have].filter(c=>!ORD.includes(c))];
@@ -502,7 +507,7 @@ function sheetOpen(h){$('shb').innerHTML=h;const s=$('sheet');s.hidden=false;voi
 function sheetClose(now){const s=$('sheet');if(s.hidden)return;s.classList.remove('on');if(now){s.hidden=true;return}setTimeout(()=>{if(!s.classList.contains('on'))s.hidden=true},200)}
 function openCats(){sheetOpen(`<div class="sht">Kategoriyalar</div><div class="shl">${CATS.map(c=>`<button class="shi" data-c="${esc(c)}"><span>${esc(c)}</span><em>${menu.filter(m=>m.c===c).length}</em></button>`).join('')}</div>`)}
 function openDel(){const mn=CFG.minOn&&CFG.minSum>0?CFG.minSum:0;sheetOpen(`<div class="sht">Yetkazish shartlari</div><div class="shl">${CFG.delOn?`<div class="shr"><span>Birinchi 1 km</span><b>${fmt(CFG.delFirst)}</b></div><div class="shr"><span>Keyingi har bir km</span><b>${fmt(CFG.delKm)}</b></div><div class="shr"><span>Narx manzilingizga qarab avtomatik hisoblanadi</span></div>`:''}${mn?`<div class="shr"><span>Minimal buyurtma</span><b>${fmt(mn)}</b></div>`:''}</div>`)}
-function openDish(id){const m=by(id);if(!m)return;sheetOpen(`<div class="dsi">${pimg(m)}</div><h3 class="dsn">${esc(m.n)}</h3>${m.d?`<p class="dsd">${esc(m.d)}</p>`:''}<div class="pb dsb" data-id="${m.id}">${pctl(m)}</div>`)}
+function openDish(id){const m=by(id);if(!m)return;sheetOpen(`<div class="dsi">${pimg(m)}</div><h3 class="dsn">${esc(m.n)}</h3>${m.d?`<p class="dsd">${esc(m.d)}</p>`:''}<div class="dsb">${priceLabel(m)}<div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`)}
 /* sahifalar (orqaga tugmasi, brauzer va Telegram "Orqaga" bilan ishlaydi) */
 const syncBB=()=>{try{(pages.length||axOpen)?TW.BackButton.show():TW.BackButton.hide()}catch(e){}document.body.classList.toggle('pgo',pages.length>0||axOpen)};
 function syncFab(){const f=$('fab'),r=$('menu').getBoundingClientRect();f.hidden=!(pages.includes('pgcat')||(r.top<innerHeight*.65&&r.bottom>innerHeight*.25))||pages.some(p=>p!=='pgcat')}
