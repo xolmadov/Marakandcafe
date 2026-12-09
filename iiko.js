@@ -351,7 +351,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   }
 
   // Admin uchun tekshiruv: terminal guruhlar va zallar boʻyicha iiko ning xom javoblari (kalitlarsiz)
-  async function diag() {
+  async function diag(orderIds) {
     const out = {}, cut = o => JSON.parse(JSON.stringify(o == null ? null : o, (k, v) => (k === 'schema' ? '[schema]' : v)));
     const tryIt = async (name, fn) => { try { out[name] = cut(await fn()); } catch (e) { out[name] = { error: String(e.message).slice(0, 400) }; } };
     let org = '';
@@ -362,6 +362,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     await tryIt('sections_schema', () => call('/api/1/reserve/available_restaurant_sections', { terminalGroupIds: tgs, returnSchema: true }, 30000));
     await tryIt('reserve_orgs', () => call('/api/1/reserve/available_organizations', { organizationIds: [org] }, 30000));
     await tryIt('reserve_terminals', () => call('/api/1/reserve/available_terminal_groups', { organizationIds: [org] }, 30000));
+    if (orderIds && orderIds.length) await tryIt('orders', () => call('/api/1/order/by_id', { organizationIds: [org], orderIds: orderIds.slice(0, 10) }, 30000));
     return out;
   }
 
