@@ -337,8 +337,9 @@ body{padding-bottom:var(--dockh)}
 #menu .sr svg{left:16px}
 #menu .cats{display:flex;align-items:flex-start;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:8px;width:auto;margin:12px -16px 0;padding:2px 16px 4px}
 #menu .ct{display:flex;flex:0 0 80px;flex-direction:column;align-items:center;gap:7px;border:0;padding:0;background:transparent;white-space:normal;text-align:center;font:600 12px/1.25 var(--sans);overflow-wrap:anywhere}
-.cat-cover{display:grid;place-items:center;width:62px;height:62px;border-radius:18px;overflow:hidden;background:var(--n2);color:var(--y);font:600 22px var(--sans)}
-.cat-cover img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#eaeef1}
+.cat-cover{display:grid;place-items:center;width:72px;height:72px;border-radius:18px;overflow:hidden;background:#03222b;color:var(--y);font:600 22px var(--sans)}
+.cat-cover img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#03222b}
+.cat-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #e6c98938;pointer-events:none}
 #menu .cs{padding:16px 0 8px 16px}
 #menu .cth{width:calc(100% - 16px);justify-content:space-between;font-size:20px}
 .cat-more{display:inline-flex;align-items:center;gap:3px;padding:6px 8px 6px 12px;border-radius:20px;background:var(--n2);color:var(--cr);font:600 13px var(--sans)}
@@ -364,7 +365,7 @@ body{padding-bottom:var(--dockh)}
   #menu .sr input{height:44px;border:0}
   #menu .sr input:focus-visible{outline:2px solid var(--y);outline-offset:1px}
   #menu .ct{flex-basis:74px;padding:0;gap:5px;font-size:11.5px}
-  .cat-cover{height:56px;width:56px;border-radius:15px}
+  .cat-cover{height:64px;width:64px;border-radius:16px}
   #menu .menu-heading{display:none}
   #menu .cth{font-size:18px;padding:0 0 10px}
   #menu .cs{padding-top:14px}
@@ -448,7 +449,26 @@ $('lbx').onclick=()=>{$('lb').hidden=true};$('lbp').onclick=e=>{e.stopPropagatio
 $('lb').onclick=e=>{if(e.target===$('lb'))$('lb').hidden=true};
 let lx=0;$('lb').addEventListener('touchstart',e=>{lx=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-lx;if(Math.abs(d)>50)lbShow(lbi+(d<0?1:-1))});
 const emptyPhoto='<span class="photo-empty" role="img" aria-label="Rasm mavjud emas"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="44" rx="9" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="22" cy="26" r="5.5" fill="currentColor"/><path d="M11 47l14-14 8 8 11-13 11 13v3a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="currentColor"/></svg></span>';
-function imgErr(i){i.outerHTML=emptyPhoto}
+const categoryPhotos=new Map([
+  ['европа таомлари','pasta'],['биринчи таом','soup'],['иккинчи таом','steak'],['osh','osh'],
+  ['uygur taomlari','lagmon'],['manti','manti'],['somsa','somsa'],['shashlik','shashlik'],
+  ['set shashlik','kebabs'],['grill','grill'],['kfs','kfs'],['fast food','burger'],
+  ['pitsa','pizza'],['sushi va rollar','sushi'],['salatlar','salad'],['shirinliklar','cake'],
+  ['ichimliklar','cola'],['kofe va choy','latte'],['non va choy','non']
+]);
+function categoryPhoto(c,items){
+  const key=c.toLowerCase().trim().replace(/['‘’ʻʼ]/g,'').replace(/\s+/g,' ');
+  const file=categoryPhotos.get(key);
+  const fallback=items.find(m=>m.img)?.img;
+  const src=file?'/photos/cat-'+file+'.jpg':fallback;
+  return src?`<img src="${esc(src)}" alt="" decoding="async" data-m ${file&&fallback?`data-backup="${esc(fallback)}"`:''}>`:categoryInitial(c);
+}
+function categoryInitial(c){return '<span aria-hidden="true">'+esc(c.trim().slice(0,1).toUpperCase())+'</span>'}
+function imgErr(i){
+  if(i.dataset.backup){i.src=i.dataset.backup;delete i.dataset.backup;return}
+  const cat=i.closest('.ct[data-c]');
+  i.outerHTML=cat?categoryInitial(cat.dataset.c):emptyPhoto;
+}
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.dataset&&i.dataset.m!==undefined)imgErr(i)},true);
 
 let ORD=[],menu=[],cat='Hammasi',cart={},qs='';
@@ -474,8 +494,7 @@ function drawMenu(){
   const query=searchText(qs);
   const matchingCats=CATS.filter(c=>searchText(c).includes(query));
   $('cats').innerHTML=matchingCats.map(c=>{
-    const items=groups.get(c),cover=items[0].img||items.find(m=>m.img)?.img;
-    return `<button class="ct" data-c="${esc(c)}"><span class="cat-cover">${cover?`<img src="${esc(cover)}" alt="" loading="lazy" data-m>`:emptyPhoto}</span><span>${esc(c)}</span></button>`;
+    return `<button class="ct" data-c="${esc(c)}"><span class="cat-cover">${categoryPhoto(c,groups.get(c))}</span><span>${esc(c)}</span></button>`;
   }).join('');
   $('cats').hidden=!matchingCats.length;
   $('menuHeading').hidden=!!query;
