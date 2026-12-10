@@ -534,7 +534,7 @@ const server=http.createServer(async(req,res)=>{try{
   res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','strict-origin-when-cross-origin');res.setHeader('permissions-policy','geolocation=(self), camera=(), microphone=(), payment=()');res.setHeader('cross-origin-opener-policy','same-origin');
   if(req.headers['x-forwarded-proto']==='https')res.setHeader('strict-transport-security','max-age=31536000; includeSubDomains');
   if(M==='GET'){
-    if(u==='/healthz')return send(res,200,{ok:1,db:SB?'supabase':'local'});
+    if(u==='/healthz')return send(res,200,{ok:1,db:SB?'supabase':'local',revision:E.RENDER_GIT_COMMIT?.slice(0,8)});
     if(u==='/')return page(res,'index.html',{},true);
     if(u===AP)return page(res,'admin.html',{'x-robots-tag':'noindex, nofollow','cache-control':'no-store','referrer-policy':'same-origin'});
     if(u==='/logo.png'||u==='/favicon.png')return sendFile(res,path.join(PUB,u),'image/png',{'cache-control':'public, max-age=86400'});
