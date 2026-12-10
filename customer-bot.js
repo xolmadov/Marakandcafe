@@ -2,10 +2,7 @@ const labels = {
   uz: ['🍽 Menyu', '🧾 Buyurtmalarim', '🌐 Tilni oʻzgartirish', '💬 Fikr-mulohaza'],
   ru: ['🍽 Меню', '🧾 Мои заказы', '🌐 Сменить язык', '💬 Обратная связь']
 };
-const statuses = {
-  uz: ['Yangi','Qabul qilindi','Yoʻlda','Yetkazildi','Bekor qilindi'],
-  ru: ['Новый','Принят','В пути','Доставлен','Отменён']
-};
+const feedbackDuration = 2 * 60 * 60 * 1000;
 function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
   function state(id) {
     return db.inboxes[id] || {lang:'uz', read:0, messages:[]};
@@ -15,73 +12,65 @@ function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
     db.inboxes[id]=next;
   }
   function keyboard(lang) {
-    const [menu,orders,language,feedback]=labels[lang];
-    return {resize_keyboard:true,is_persistent:true,keyboard:[
-      [{text:menu,style:'primary'},{text:orders}],
-      [{text:feedback},{text:language}]
-    ]};
-  }
-  function orders(id,page,lang) {
     const ru=lang==='ru';
-    const list=db.orders.filter(o=>o.uid===id).slice().reverse();
-    const last=Math.max(0,Math.ceil(list.length/5)-1);
-    page=Math.min(page,last);
-    const parts=[labels[lang][1]];
-    for(const o of list.slice(page*5,page*5+5)){
-      let status=statuses[lang][o.st];
-      if(o.st===1 && stage(o)>1) status=stage(o)===2?(ru?'Готовится':'Tayyorlanmoqda'):(ru?'Готов':'Tayyor');
-      parts.push('#'+o.id+' · '+status+'\n'+o.items.slice(0,3).map(i=>i.n+' × '+i.q).join(', ').slice(0,200)+'\n'+Number(o.total).toLocaleString('ru-RU')+(ru?' сум':' soʻm'));
+    const rows=[];
+    if(url){
+      rows.push([{text:ru?'Открыть меню':'Menyuni ochish',web_app:{url}}]);
+      rows.push([{text:ru?'Мои заказы':'Buyurtmalarim',web_app:{url:url+'/?open=orders'}}]);
     }
-    if(!list.length)parts.push(ru?'У вас пока нет заказов.':'Hozircha buyurtmangiz yoʻq.');
-    const nav=[];
-    if(page>0)nav.push({text:'‹',callback_data:'history|'+(page-1)});
-    if(page<last)nav.push({text:'›',callback_data:'history|'+(page+1)});
-    const rows=nav.length?[nav]:[];
-    if(url)rows.push([{text:ru?'Открыть историю':'Tarixni ochish',web_app:{url:url+'/?open=orders'}}]);
-    return {text:parts.join('\n\n'),reply_markup:{inline_keyboard:rows}};
+    rows.push([{text:ru?'Обратная связь':'Fikr-mulohaza',callback_data:'feedback'},
+      {text:ru?'Язык':'Til',callback_data:'language'}]);
+    return {inline_keyboard:rows};
   }
   async function handle(update) {
     const cb=update.callback_query,m=cb?cb.message:update.message;
     const from=cb?cb.from:m?.from;
     if(!from||m?.chat?.type!=='private'||m.chat.id!==from.id)return false;
-    if(cb&&!/^(?:lang\|(uz|ru)|history\|\d{1,8})$/.test(cb.data||''))return false;
+    if(cb&&!/^(?:lang\|(uz|ru)|history\|\d{1,8}|feedback|language)$/.test(cb.data||''))return false;
     const id=from.id;
     await queue('customer:'+id,async()=>{
       await customer(from);
       let s=state(id),lang=s.lang;
       const say=(text,markup=keyboard(lang))=>call('sendMessage',{chat_id:id,text,reply_markup:markup});
+      const ru=lang==='ru',text=m.text?.trim()||'';
+      const chooseLanguage=()=>say('Til / Язык',{inline_keyboard:[[{text:'Oʻzbekcha',callback_data:'lang|uz'},{text:'Русский',callback_data:'lang|ru'}]]});
+      async function openFeedback(){
+        const opened=Date.now();
+        await save(id,{...s,feedbackFrom:opened,feedbackUntil:opened+feedbackDuration});
+        return say(ru?'Напишите ваш отзыв.':'Fikringizni yozing.');
+      }
       if(cb){
         await call('answerCallbackQuery',{callback_query_id:cb.id}).catch(()=>{});
+        if(cb.data==='feedback')return openFeedback();
+        if(cb.data==='language')return chooseLanguage();
         const [kind,value]=cb.data.split('|');
-        if(kind==='history'){
-          try{await call('editMessageText',{chat_id:id,message_id:m.message_id,...orders(id,+value,lang)})}
-          catch(e){if(!String(e.message).includes('not modified'))throw e}
-        }else{
+        if(kind==='lang'){
           lang=value;
           await save(id,{...s,lang});
           if(url)await call('setChatMenuButton',{chat_id:id,menu_button:{type:'web_app',text:lang==='ru'?'Меню':'Menyu',web_app:{url}}}).catch(()=>{});
-          await say(lang==='ru'?'Выбран русский язык.':'Oʻzbek tili tanlandi.');
         }
-        return;
+        return call('editMessageText',{chat_id:id,message_id:m.message_id,text:'Marakand Cafe',reply_markup:keyboard(lang)})
+          .catch(e=>{if(!String(e.message).includes('not modified'))throw e});
       }
-      const ru=lang==='ru',text=m.text?.trim()||'';
       const [menu,history,language,feedback]=[0,1,2,3].map(index=>Object.values(labels).some(row=>row[index]===text));
-      if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)){
-        return say(ru?'Добро пожаловать в Marakand Cafe! Выберите раздел.':'Marakand Cafe’ga xush kelibsiz! Kerakli boʻlimni tanlang.');
+      if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)||menu||history){
+        if(!s.inlineMenu){
+          await say(ru?'Добро пожаловать!':'Xush kelibsiz!',{remove_keyboard:true});
+          await save(id,{...s,inlineMenu:true});
+        }
+        return say('Marakand Cafe');
       }
-      if(menu){
-        if(!url)return say(ru?'Меню временно недоступно.':'Menyu vaqtincha ochilmayapti.');
-        return say(ru?'Меню Marakand Cafe':'Marakand Cafe menyusi',{inline_keyboard:[[{text:ru?'Открыть меню':'Menyuni ochish',style:'primary',web_app:{url}}]]});
-      }
-      if(history)return call('sendMessage',{chat_id:id,...orders(id,0,lang)});
-      if(language)return say('Tilni tanlang / Выберите язык',{inline_keyboard:[[{text:'🇺🇿 Oʻzbekcha',callback_data:'lang|uz'},{text:'🇷🇺 Русский',callback_data:'lang|ru'}]]});
-      if(feedback)return say(ru?'Напишите сообщение администратору кафе. Ответ придёт в этот чат.':'Kafe administratoriga xabaringizni yozing. Javob shu chatga keladi.');
+      if(language)return chooseLanguage();
+      if(feedback)return openFeedback();
+      const sentAt=m.date?m.date*1000:Date.now();
+      if(!s.feedbackUntil||Date.now()>=s.feedbackUntil||sentAt<Math.floor(s.feedbackFrom/1000)*1000||sentAt>=s.feedbackUntil)
+        return say(ru?'Для сообщения нажмите «Обратная связь».':'Yozish uchun «Fikr-mulohaza»ni bosing.');
       if(!text)return say(ru?'Отправьте сообщение текстом.':'Xabaringizni matn shaklida yuboring.');
       if(text.startsWith('/'))return say(ru?'Выберите раздел в меню.':'Menyudan boʻlimni tanlang.');
       if(s.messages.some(item=>item.key==='tg:'+m.message_id))return;
       const message={key:'tg:'+m.message_id,out:false,text,time:Date.now()};
       await save(id,{...s,messages:[...s.messages,message]});
-      await say(ru?'Сообщение передано администратору.':'Xabaringiz administratorga yetkazildi.');
+      await say(ru?'Получено.':'Qabul qilindi.');
     });
     return true;
   }

@@ -550,7 +550,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(u==='/api/my'){
       const tu=tgUser(req);if(!tu)return send(res,401,{error:'Telegram ichida oching'});
       const x=touchUser(tu);
-      return send(res,200,{me:{id:x.id,fn:x.fn,ln:x.ln,un:x.un,n:x.n,s:x.s,ph:x.ph,ad:x.ad},orders:db.orders.filter(o=>o.uid===x.id).slice(-30).reverse().map(pub)});
+      return send(res,200,{me:{lang:customerBot.state(x.id).lang,id:x.id,fn:x.fn,ln:x.ln,un:x.un,n:x.n,s:x.s,ph:x.ph,ad:x.ad},orders:db.orders.filter(o=>o.uid===x.id).slice(-30).reverse().map(pub)});
     }
     if(u==='/api/admin/iiko-diag'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});const q=new URL(req.url,'http://x').searchParams.get('orders')||'';const ids=q?q.split(',').map(x=>x.trim()).filter(x=>/^[\w-]{8,64}$/.test(x)):db.orders.slice(-5).map(o=>o.ik&&o.ik.id).filter(Boolean);return send(res,200,await IK.diag(ids))}
     if(u==='/api/admin/bc'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});return send(res,200,bcInfo())}

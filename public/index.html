@@ -375,6 +375,15 @@ body{padding-bottom:var(--dockh)}
 }
 .orderNotice{width:min(100%,640px);margin:0 auto;padding:14px 18px;background:#382f20;color:#f2dca8;border-bottom:1px solid #d6a84f55;font-size:14px;line-height:1.5}
 .orderNotice b{display:block;color:#fff;font-size:16px;margin-bottom:3px}
+.tg .pbtn{width:40px;height:40px;border-radius:50%;border:1px solid #a7b8b654;background:#16353c;color:#eff5f1;font:650 14px var(--sans);letter-spacing:.02em}
+.axb{max-width:560px;padding:24px 20px 35px}.identity{display:flex;align-items:center;gap:16px;padding:12px 0 28px}
+.monogram{display:grid;place-items:center;flex:none;width:60px;height:60px;border-radius:50%;background:#16353c;border:1px solid #a7b8b654;color:#eff5f1;font:650 22px var(--sans)}
+.identity h2,.profileEmpty h2{margin:0;color:var(--cr);font:650 23px/1.2 var(--sans);overflow-wrap:anywhere}.identity p{margin:5px 0 0;color:var(--mut)}
+.profileRows,.receipt{border-top:1px solid #ffffff24}.profileRow,.profileLink,.receiptTotal,.receiptHead,.receiptItems>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.profileRow,.profileLink{padding:16px 0;border-bottom:1px solid #ffffff18;font:500 14px/1.45 var(--sans)}.profileRow>span,.receiptHead small,.receiptItems small{color:var(--mut)}.profileRow strong{text-align:right;max-width:62%;overflow-wrap:anywhere;color:var(--cr)}
+.profileLink{width:100%;color:var(--cr);background:transparent;text-align:left;font-weight:650}.profileLink i{font-style:normal;color:var(--y);margin-left:8px}
+.receipt{padding:20px 0 24px}.receiptHead b{display:block;color:var(--cr);font-size:18px}.receiptHead small{display:block;margin-top:4px}.orderState{font-size:13px;color:var(--mut)}.orderState.current{color:var(--y)}
+.receiptItems{padding:12px 0}.receiptItems>div{padding:4px 0;line-height:1.4}.receiptItems small{white-space:nowrap}.receiptTotal{padding-top:14px}.profileEmpty{padding:32px 0}
 </style>
 </head>
 <body>
@@ -408,7 +417,7 @@ body{padding-bottom:var(--dockh)}
 <div class="er" id="er"></div><div class="sm" id="sm"><div><span>Taomlar</span><b id="smf"></b></div><div id="smd" hidden><span id="smdl">Yetkazish</span><b id="smdv"></b></div></div></div></div><div class="pft"><div class="pt"><b id="tot"></b><span id="totl">Jami</span></div><button class="go" id="go">Buyurtma berish</button></div></div>
 <div class="pg" id="pgd" hidden><div class="phd"><i></i><b>Buyurtma</b><button data-back aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pgb"><div class="ok" id="ok"></div></div></div>
 <button class="trk" id="trk" hidden></button>
-<div class="ax" id="ax" hidden><div class="axh"><b>Profil</b><button id="axx" aria-label="Yopish">×</button></div><div class="axb" id="axb"></div></div>
+<div class="ax" id="ax" hidden><div class="axh"><b id="profileTitle">Profil</b><button id="axx" aria-label="Yopish">×</button></div><div class="axb" id="axb"></div></div>
 <script>
 /* ====== Shu yerni oʻzingiznikiga almashtiring ====== */
 const CFG={phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',delivery:'Poytugʻ boʻylab',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,yandexKey:'',maptilerKey:'',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',map:'https://yandex.uz/maps/org/marakand/83117245278/'};
@@ -837,17 +846,43 @@ const note=o=>['Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
   'Yetkazildi. Yoqimli ishtaha!','Buyurtma bekor qilindi.'][o.st];
 function stepper(o){
   const T=[o.t,o.ts.acc,o.ts.way,o.ts.dl];
-  return '<div class="axs">'+SLB.map((s,k)=>`<div class="${o.st===3||k<o.st?'d':k===o.st?'c':''}"><i></i><span>${s}</span><small>${hm(T[k])}</small></div>`).join('')+'</div>';
+  return '<div class="axs">'+(MY?.me.lang==='ru'?['Отправлен','Кухня','В пути','Доставлен']:SLB).map((s,k)=>`<div class="${o.st===3||k<o.st?'d':k===o.st?'c':''}"><i></i><span>${s}</span><small>${hm(T[k])}</small></div>`).join('')+'</div>';
 }
 const IX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+let profilePage='profile',returnToProfile=false;
 function renderAx(){
   if(!MY)return;
-  const me=MY.me,u=tgUserInfo(),name=[me.fn||u.first_name,me.ln||u.last_name].filter(Boolean).join(' ')||'Mehmon',un=me.un||u.username,live=MY.orders.some(o=>o.st<3);
-  const card=o=>`<div class="axo ${o.st<3?'act':''} ${o.st===4?'x':''}"><div class="axt"><b>№ ${o.id}</b><span>${dmy(o.t)} · ${hm(o.t)}</span></div><div class="axg">${lbl(o)}</div>${o.st===4?'':stepper(o)}<p class="axn" ${o.st===4?'style="margin-top:12px"':''}>${esc(note(o))}</p><div class="axi">${o.items.map(i=>esc(i.n)+' × '+i.q).join(' · ')}</div>${o.fee?`<div class="axi">Yetkazish${o.km?` (${o.km} km)`:''}: ${o.fee.toLocaleString('ru-RU')} soʻm</div>`:''}<div class="axf"><span>${esc(o.addr)}</span><b>${o.total.toLocaleString('ru-RU')}<small>soʻm</small></b></div></div>`;
-  $('axb').innerHTML=`<div class="axu"><div class="av">${esc(name.charAt(0).toUpperCase())}</div><div><b>${esc(name)}</b><small>${un?'@'+esc(un):''}</small></div></div>
-<div class="axk"><div><b>${me.n}</b><span>Buyurtmalar</span></div><div><b>${me.s.toLocaleString('ru-RU')}<small>soʻm</small></b><span>Yetkazilgan summa</span></div></div>
-<div class="axt2">Mening buyurtmalarim${live?'<small><i class="lv"></i>Jonli</small>':''}</div>${MY.orders.map(card).join('')||'<div class="axe">Hozircha buyurtma yoʻq.<br>Menyudan taom tanlang, holatini shu yerda kuzatasiz.</div>'}`;
+  const me=MY.me,ru=me.lang==='ru',name=[me.fn,me.ln].filter(Boolean).join(' ')||me.un||(ru?'Гость':'Mehmon');
+  const initials=[me.fn,me.ln].filter(Boolean).map(part=>Array.from(part)[0]).join('').toUpperCase()||Array.from(name)[0];
+  const money=value=>Number(value).toLocaleString('ru-RU')+(ru?' сум':' soʻm');
+  const profile=ru?'Профиль':'Profil',orders=ru?'Мои заказы':'Buyurtmalarim';
+  const p=$('pbtn');
+  if(p){p.textContent=initials;p.setAttribute('aria-label',profile+' · '+name);p.title=name}
+  $('profileTitle').textContent=profilePage==='orders'?orders:profile;
+  $('axx').setAttribute('aria-label',ru?'Закрыть':'Yopish');
+  const row=(label,value)=>`<div class="profileRow"><span>${label}</span><strong>${esc(value)}</strong></div>`;
+  if(profilePage==='profile'){
+    $('axb').innerHTML=`<section class="identity"><span class="monogram">${esc(initials)}</span><div><h2>${esc(name)}</h2>${me.un?`<p>@${esc(me.un)}</p>`:''}</div></section>
+      <div class="profileRows">${me.ph?row(ru?'Телефон':'Telefon',me.ph):''}${me.ad?row(ru?'Адрес доставки':'Yetkazish manzili',me.ad):''}
+      ${row(ru?'Сумма доставленных заказов':'Yetkazilgan buyurtmalar summasi',money(me.s))}
+      <button class="profileLink" id="profileOrders"><span>${orders}</span><span>${me.n} <i aria-hidden="true">›</i></span></button></div>`;
+    return;
+  }
+  const status=o=>ru?(o.st===1?['','Принят','Готовится','Готов'][o.kp||1]:['Отправлен','','В пути','Доставлен','Отменён'][o.st]):lbl(o);
+  function order(o){
+    const active=o.st<3;
+    return `<article class="receipt"><div class="receiptHead"><div><b>№ ${o.id}</b><small>${dmy(o.t)} · ${hm(o.t)}</small></div><span class="orderState ${active?'current':''}">${esc(status(o))}</span></div>
+      ${active?stepper(o):''}<div class="receiptItems">${o.items.map(i=>`<div><span>${esc(i.n)}</span><small>× ${i.q}</small></div>`).join('')}</div>
+      ${o.addr?row(ru?'Адрес':'Manzil',o.addr):''}${o.fee?row(ru?'Доставка':'Yetkazish',money(o.fee)):''}
+      <div class="receiptTotal"><span>${ru?'Итого':'Jami'}</span><strong>${money(o.total)}</strong></div></article>`;
+  }
+  $('axb').innerHTML=MY.orders.length?MY.orders.map(order).join(''):`<div class="profileEmpty"><h2>${ru?'Пока нет заказов':'Hozircha buyurtma yoʻq'}</h2><button class="profileLink" id="profileMenu">${ru?'Открыть меню':'Menyuni ochish'} <i>›</i></button></div>`;
 }
+$('axb').addEventListener('click',event=>{
+  if(event.target.closest('#profileOrders')){returnToProfile=true;openAx('orders')}
+  if(event.target.closest('#profileMenu')){returnToProfile=false;closeAx();$('menu').scrollIntoView()}
+  if(event.target.closest('#profileRetry'))loadMy();
+});
 function renderTrk(){
   const o=MY&&MY.orders.find(x=>x.st<3),b=$('trk'),p=$('pbtn'),R=document.documentElement.style;
   if(p)p.classList.toggle('dot',!!o);
@@ -868,14 +903,19 @@ async function loadMy(){
     if(!pre){pre=true;prefill(d.me)}
     if(old)for(const o of d.orders){const p=old.orders.find(x=>x.id===o.id);if(p&&(p.st!==o.st||p.cr!==o.cr||p.kp!==o.kp)){hap(o.st===4?'error':'success');break}}
     renderAx();renderTrk();
-  }catch(e){}
+  }catch(e){if(axOpen&&!MY)$('axb').innerHTML='<div class="profileEmpty">Profilni yuklab boʻlmadi.<button class="profileLink" id="profileRetry">Qayta urinish</button></div>'}
   schedule();
 }
-function openAx(){
+function openAx(page='orders'){
+  profilePage=page;
+  $('profileTitle').textContent=page==='orders'?'Buyurtmalarim':'Profil';
+  if(!MY)$('axb').textContent='Yuklanmoqda…';
+  $('ax').scrollTop=0;
   axOpen=true;$('ax').hidden=false;syncBB();
   renderAx();renderTrk();loadMy();
 }
 function closeAx(){
+  if(returnToProfile){returnToProfile=false;openAx('profile');return}
   axOpen=false;$('ax').hidden=true;syncBB();
   renderTrk();schedule();
 }
@@ -887,9 +927,9 @@ function initApp(){
   p.id='pbtn';p.className='pbtn';p.setAttribute('aria-label','Profil');
   p.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.6 20c.9-3.7 3.7-5.6 7.4-5.6s6.5 1.9 7.4 5.6"/></svg>';
   try{TW.BackButton.onClick(()=>{if(axOpen)closeAx();else if(pages.length)closeTop()})}catch(e){}
-  w.append(p,cb);p.onclick=openAx;$('axx').innerHTML=IX;$('axx').onclick=closeAx;$('trk').onclick=openAx;
+  w.append(p,cb);p.onclick=()=>openAx('profile');$('axx').innerHTML=IX;$('axx').onclick=closeAx;$('trk').onclick=()=>openAx('orders');
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMy()});
-  loadMy().then(()=>{if(/[?&]open=orders/.test(location.search))openAx()});
+  if(new URLSearchParams(location.search).get('open')==='orders')openAx('orders');else loadMy();
 }
 if(inTG)loadScript('https://telegram.org/js/telegram-web-app.js').then(()=>{TW=window.Telegram&&Telegram.WebApp;if(TW){try{TW.ready();TW.expand();TW.setHeaderColor('#001622');TW.setBackgroundColor('#001622')}catch(e){}if(TW.initData)INIT=TW.initData}}).catch(()=>{}).then(initApp);
 fetch('/api/slides').then(r=>r.json()).then(buildSlides).catch(()=>buildSlides([]));
