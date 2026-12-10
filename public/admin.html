@@ -102,6 +102,15 @@ label.l{font-size:12.5px;font-weight:700;color:var(--mut);display:block;margin:0
 .ro.flash{animation:rofl .9s}@keyframes rofl{0%{background:var(--gl);border-color:var(--y)}}
 @media(max-width:760px){.st{grid-template-columns:1fr 1fr}.st .box:last-child{grid-column:span 2}.f2,.f3{grid-template-columns:1fr}.w{padding:10px 14px 24px}header{padding:0 14px}header b small{display:none}.dg{grid-template-columns:1fr}.dg .ph.big{width:96px;height:96px}.tp{grid-template-columns:1fr auto}.tp div{grid-column:1/-1;order:3}.tp em{min-width:0}.tabs{margin:0 -14px 10px;padding:10px 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.person{display:block;width:100%;text-align:left;cursor:pointer;color:inherit}
+.person:focus-visible,.person:hover{border-color:var(--yd)}
+.person .hint,.bubble{overflow-wrap:anywhere}
+.unread{display:inline-block;border-radius:20px;background:#176446;color:white;font-size:12px;padding:2px 8px}
+.thread{max-height:54vh;overflow:auto;display:flex;flex-direction:column;gap:8px;background:#f4f3ef;padding:12px;border-radius:14px;margin:12px 0}
+.bubble{align-self:flex-start;max-width:88%;border-radius:14px 14px 14px 3px;padding:9px 12px;background:white;white-space:pre-wrap}
+.bubble.mine{align-self:flex-end;border-radius:14px 14px 3px;background:#e0f1e9}
+.bubble small{display:block;color:#54645e;margin-top:5px;font-size:11px}
 </style>
 </head>
 <body>
@@ -131,6 +140,11 @@ async function load(first){
     if(first||!D){D=d;seen=d.orders.map(o=>o.id);view();return}
     const ids=d.orders.map(o=>o.id);
     if(ids.some(i=>!seen.includes(i))){beep();document.title='Yangi buyurtma! · Marakand'}
+    if(d.unread>D.unread){beep();toast('Mijozdan yangi xabar')}
+    D.unread=d.unread;
+    const badge=document.querySelector('[data-a="tab"][data-i="users"]');
+    if(badge)badge.textContent=customerTab();
+    if(tab==='users'&&!document.hidden){if(US.id)refreshChat();else loadUsers()}
     seen=ids;D.orders=d.orders;D.tg=d.tg;D.today=d.today;D.ordering=d.ordering;
     if(d.iiko){D.iiko=d.iiko;if(!DIRTY&&!RO&&JSON.stringify(d.menu)!==JSON.stringify(D.menu)){D.menu=d.menu;D.cats=d.cats;if(tab==='menu'&&!document.activeElement.closest('input,select,textarea'))view()}}
     if(tab==='orders'&&!document.activeElement.closest('select'))view();
@@ -328,12 +342,60 @@ const stV=()=>{
 <div class="hint">Tushum faqat “Yetkazildi” holatiga oʻtgan buyurtmalardan hisoblanadi. Arxivdan oʻchirilgan buyurtmalar ham statistikada saqlanadi.</div>`;
 };
 /* ---- mijozlar (Mini App foydalanuvchilari) ---- */
-let US={list:null,total:0,q:''};
-async function loadUsers(){try{const d=await api('/api/admin/users');US.list=d.users;US.total=d.total}catch(e){toast(e.message,true)}view()}
+const US={list:null,total:0,q:'',id:0,drafts:new Map(),messages:null,sending:false,seq:0,listSeq:0};
+const customerTab=()=>D.unread?'Mijozlar ('+D.unread+')':'Mijozlar';
 const dtT=t=>new Date(t).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-const ulist=()=>{const q=US.q.toLowerCase(),l=(US.list||[]).filter(u=>!q||[u.fn,u.ln,u.un,u.id].join(' ').toLowerCase().includes(q));
-  return l.map(u=>`<div class="box"><div class="r"><b>${esc([u.fn,u.ln].filter(Boolean).join(' ')||'Nomaʼlum')}</b><span class="bd">${u.n} ta buyurtma · ${fmt(u.s)}</span></div><div class="hint" style="margin:4px 0 0">${u.un?`<a href="https://t.me/${esc(u.un)}" target="_blank" rel="noopener">@${esc(u.un)}</a> · `:''}ID ${u.id}${u.ph?` · ${esc(u.ph)}`:''}<br>Oxirgi kirish: ${dtT(u.t1)} · Birinchi kirish: ${dtT(u.t0)}</div></div>`).join('')||'<div class="box">Hech kim topilmadi.</div>'};
-const uV=()=>!US.list?'<div class="box">Yuklanmoqda…</div>':`<div class="r" style="margin-bottom:10px"><div class="hint" style="margin:0">Mini App ga kirgan mijozlar: <b>${US.total}</b> ta${US.total>US.list.length?` (oxirgi ${US.list.length} tasi koʻrsatilgan)`:''}</div></div><input id="uq" placeholder="Ism, @username yoki ID boʻyicha qidirish" value="${esc(US.q)}" style="margin-bottom:12px"><div id="ul">${ulist()}</div>`;
+const personName=u=>[u.fn,u.ln].filter(Boolean).join(' ')||u.un||'Mijoz';
+async function loadUsers(){
+  const seq=++US.listSeq;
+  try{
+    const d=await api('/api/admin/users');
+    if(seq!==US.listSeq||!D)return;
+    US.list=d.users;US.total=d.total;
+    if(tab==='users'&&!US.id){if($('ul'))$('ul').innerHTML=ulist();else view()}
+  }catch(e){toast(e.message,true)}
+}
+function ulist(){
+  const q=US.q.toLowerCase();
+  const list=(US.list||[]).filter(u=>[u.fn,u.ln,u.un,u.id,u.ph].join(' ').toLowerCase().includes(q));
+  return list.map(u=>`<button class="box person" data-a="customer" data-i="${u.id}"><span class="r"><b>${esc(personName(u))}</b>
+    ${u.unread?`<span class="unread">${u.unread} yangi</span>`:`<small>${dtT(u.last||u.t1)}</small>`}</span>
+    <span class="hint">${esc(u.preview||[u.un?'@'+u.un:'',u.ph].filter(Boolean).join(' · ')||'Suhbatni ochish')}</span></button>`).join('')||'<div class="box">Mijoz topilmadi.</div>';
+}
+function bubbles(){
+  if(US.messages===null)return 'Suhbat yuklanmoqda…';
+  const delivery={pending:'Tasdiq kutilmoqda',unknown:'Yetkazilishi nomaʼlum',failed:'Yuborilmadi',sent:'Telegramga yuborildi'};
+  return US.messages.map(m=>`<div class="bubble ${m.out?'mine':''}">${esc(m.text)}<small>${m.out?'Admin':'Mijoz'} · ${dtT(m.time)}${m.out?' · '+esc(delivery[m.status]||''):''}</small></div>`).join('')||'Birinchi xabarni shu yerdan yuborishingiz mumkin.';
+}
+function uV(){
+  if(!US.list)return '<div class="box">Yuklanmoqda…</div>';
+  if(!US.id)return `<div class="hint">${US.total} ta mijoz</div><input id="uq" placeholder="Ism, telefon, @username yoki ID" value="${esc(US.q)}" style="margin-bottom:12px"><div id="ul">${ulist()}</div>`;
+  const u=US.list.find(x=>x.id===US.id);
+  return `<div class="box"><button class="btn" data-a="allcustomers">‹ Mijozlar</button><h3>${esc(personName(u))}</h3>
+    <div class="hint">ID ${u.id} · ${esc(u.un?'@'+u.un+' · ':'')}${u.n} ta buyurtma · ${fmt(u.s)}${u.ph?' · '+esc(u.ph):''}<br>Birinchi kirish ${dtT(u.t0)} · Oxirgi kirish ${dtT(u.t1)}</div>
+    <div class="thread" id="conversation" aria-label="Suhbat tarixi">${bubbles()}</div>
+    <label for="reply">Mijozga xabar</label><textarea id="reply" maxlength="4096" rows="3" placeholder="Xabar yozing…">${esc(US.drafts.get(u.id)?.text||'')}</textarea>
+    <button class="btn p" data-a="dm" ${US.sending?'disabled':''}>Yuborish</button></div>`;
+}
+async function refreshChat(){
+  const id=US.id,seq=++US.seq;
+  if(!id||tab!=='users'||document.hidden)return;
+  try{
+    const d=await api('/api/admin/chat',{id});
+    if(!D||id!==US.id||seq!==US.seq||tab!=='users')return;
+    if(JSON.stringify(d.messages)===JSON.stringify(US.messages))return;
+    const el=$('conversation');if(!el)return;
+    const bottom=US.messages===null||el.scrollHeight-el.scrollTop-el.clientHeight<32;
+    US.messages=d.messages;el.innerHTML=bubbles();
+    if(bottom)el.scrollTop=el.scrollHeight;
+    const u=US.list.find(x=>x.id===id);
+    D.unread=Math.max(0,D.unread-u.unread);u.unread=0;
+    document.querySelector('[data-a="tab"][data-i="users"]').textContent=customerTab();
+  }catch(e){if(id===US.id)toast(e.message,true)}
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='reply')US.drafts.set(US.id,{text:e.target.value,key:crypto.randomUUID()});
+});
 /* ---- xabar yuborish (botdagi mijozlarga) ---- */
 let BC={mine:0,fid:'',name:'',kind:'',size:0,prev:'',text:'',menu:true,info:null,busy:false};
 const KN={photo:'Rasm',video:'Video',animation:'GIF',doc:'Fayl',text:'Matn'};
@@ -380,7 +442,7 @@ const ordTab=(nw,pr,ar,td)=>`${D.ordering?.closed?`<div class="hl"><b>Yangi buyu
 const siteV=()=>chips([['slides','Bosh sahifa slaydlari'],['gallery','Galereya'],['about','Biz haqimizda']],SUB.site,'ssub')+(SUB.site==='slides'?H('Saytning eng tepasidagi katta rasmli slaydlar. Soʻzni <b>*yulduzcha*</b> ichiga olsangiz, u oltin rangda chiqadi.')+slV():SUB.site==='gallery'?galV():abV());
 function view(){
   const nw=D.orders.filter(o=>o.st===0).length,pr=D.orders.filter(o=>o.st===1||o.st===2).length,ar=D.orders.filter(o=>o.st>=3).length,td=D.today||{n:0,s:0};
-  const T={orders:'Buyurtmalar'+(nw?` (${nw})`:''),menu:'Menyu',stats:'Statistika',users:'Mijozlar',bc:'Xabarlar',site:'Sayt',set:'Sozlamalar'};
+  const T={orders:'Buyurtmalar'+(nw?` (${nw})`:''),menu:'Menyu',stats:'Statistika',users:customerTab(),bc:'Xabarlar',site:'Sayt',set:'Sozlamalar'};
   A.innerHTML=`<header><b><img src="/favicon.png" alt="">Marakand<small>Boshqaruv paneli</small></b><span><a href="/" target="_blank" rel="noopener">Saytni koʻrish</a> &nbsp; <button class="btn" data-a="lo">Chiqish</button></span></header><div class="w"><div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="btn ${tab===k?'on':''}" data-a="tab" data-i="${k}">${v}</button>`).join('')}</div>
 ${tab==='orders'?ordTab(nw,pr,ar,td):tab==='menu'?menuV():tab==='stats'?stV():tab==='users'?uV():tab==='bc'?bcV():tab==='site'?siteV():setV()}</div>`;
 }
@@ -388,7 +450,21 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t||!D)return;e.stopPropagation();
   const a=t.dataset.a,i=+t.dataset.i,p=t.dataset.p;
   run(async()=>{
-    if(a==='tab'){tab=t.dataset.i;view();if(tab==='stats'&&!SS.data)loadStats();if(tab==='users')loadUsers();if(tab==='bc')bcLoad()}
+    if(a==='tab'){US.id=0;US.seq++;tab=t.dataset.i;view();if(tab==='stats'&&!SS.data)loadStats();if(tab==='users')loadUsers();if(tab==='bc')bcLoad()}
+    else if(a==='customer'){US.id=i;US.messages=null;view();await refreshChat()}
+    else if(a==='allcustomers'){US.id=0;US.seq++;view();await loadUsers()}
+    else if(a==='dm'){
+      const id=US.id,draft=US.drafts.get(id);
+      if(!draft?.text.trim()||US.sending)return;
+      US.sending=true;t.disabled=true;
+      try{
+        await api('/api/admin/chat/send',{id,text:draft.text,key:draft.key});
+        if(US.drafts.get(id)===draft){US.drafts.delete(id);if(US.id===id&&$('reply'))$('reply').value=''}
+      }finally{
+        US.sending=false;t.disabled=false;
+        if(US.id===id){await refreshChat();const button=document.querySelector('[data-a="dm"]');if(button)button.disabled=false}
+      }
+    }
     else if(a==='sp'){SS.p=t.dataset.i;if(SS.p==='c'){if(!SS.from)[SS.from,SS.to]=preRange('7');view()}else loadStats()}
     else if(a==='sgo'){SS.from=$('sf').value;SS.to=$('sto').value;loadStats()}
     else if(a==='lo'){await api('/api/admin/logout',{});D=null;login()}
