@@ -418,6 +418,7 @@ body{padding-bottom:var(--dockh)}
 <div class="pg" id="pgd" hidden><div class="phd"><i></i><b>Buyurtma</b><button data-back aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pgb"><div class="ok" id="ok"></div></div></div>
 <button class="trk" id="trk" hidden></button>
 <div class="ax" id="ax" hidden><div class="axh"><b id="profileTitle">Profil</b><button id="axx" aria-label="Yopish">×</button></div><div class="axb" id="axb"></div></div>
+<script src="/store-language.js"></script>
 <script>
 /* ====== Shu yerni oʻzingiznikiga almashtiring ====== */
 const CFG={phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',delivery:'Poytugʻ boʻylab',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,yandexKey:'',maptilerKey:'',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',map:'https://yandex.uz/maps/org/marakand/83117245278/'};
@@ -491,24 +492,24 @@ const tot=()=>ids().reduce((s,i)=>s+by(i).p*cart[i],0),cnt=()=>ids().reduce((s,i
 let CATS=[],pages=[],pageH={},hpush=0,popping=false,tick=0;
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const SL=SVG('<path d="m15 6-6 6 6 6"/>',2),SR=SVG('<path d="m9 6 6 6-6 6"/>',2);
-const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp add-dish" data-i="${m.id}" aria-label="${esc(m.n)} — Savatga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13zM8 10V7a4 4 0 0 1 8 0v3" stroke-linejoin="round" stroke-linecap="round"/></svg>Savatga</button>`;
-const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(m.n)}" loading="lazy" decoding="async" data-m>`:emptyPhoto;
+const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp add-dish" data-i="${m.id}" aria-label="${esc(storeText(m.n))} — Savatga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13zM8 10V7a4 4 0 0 1 8 0v3" stroke-linejoin="round" stroke-linecap="round"/></svg>Savatga</button>`;
+const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(storeText(m.n))}" loading="lazy" decoding="async" data-m>`:emptyPhoto;
 const priceLabel=m=>`<strong class="dish-price">${fmt(m.p)}</strong>`;
-const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div>${priceLabel(m)}<div class="pn" data-open="${m.id}">${esc(m.n)}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
+const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div>${priceLabel(m)}<div class="pn" translate="no" data-open="${m.id}">${esc(storeText(m.n))}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
 const searchText=value=>String(value).toLowerCase().replace(/[ʻ’‘ʼ`']/g, "'").trim();
 function drawMenu(){
   const have=new Set(menu.map(m=>m.c));CATS=[...ORD.filter(c=>have.has(c)),...[...have].filter(c=>!ORD.includes(c))];
   const groups=new Map(CATS.map(c=>[c,[]]));
   for(const item of menu)groups.get(item.c).push(item);
   const query=searchText(qs);
-  const matchingCats=CATS.filter(c=>searchText(c).includes(query));
+  const matchingCats=CATS.filter(c=>(searchText(c).includes(query)||searchText(storeText(c)).includes(query)));
   $('cats').innerHTML=matchingCats.map(c=>{
     return `<button class="ct" data-c="${esc(c)}"><span class="cat-cover">${categoryPhoto(c,groups.get(c))}</span><span>${esc(c)}</span></button>`;
   }).join('');
   $('cats').hidden=!matchingCats.length;
   $('menuHeading').hidden=!!query;
   if(query){
-    const matches=menu.filter(m=>searchText(m.n).includes(query)||matchingCats.includes(m.c));
+    const matches=menu.filter(m=>(searchText(m.n).includes(query)||searchText(storeText(m.n)).includes(query))||matchingCats.includes(m.c));
     $('sections').innerHTML=`<h3 class="st2">“${esc(qs)}” · ${matches.length} ta taom</h3>`+(matches.length?`<div class="gr">${matches.map(pcard).join('')}</div>`:'<p class="mut">Taom yoki kategoriya topilmadi.</p>');
     return;
   }
@@ -535,7 +536,7 @@ function drawCart(){
   $('dd').hidden=!(CFG.delOn||mn);$('ddt').textContent=low?`Minimal buyurtma ${fmt(mn)} · yana ${fmt(mn-sb)}`:CFG.delOn?`Yetkazish narxi: ${fmt(CFG.delFirst)}dan`:`Minimal buyurtma: ${fmt(mn)}`;
   const cm=$('cmin');cm.hidden=!low;if(low)cm.innerHTML=`Minimal buyurtma summasi <b>${fmt(mn)}</b>. Yana <b>${fmt(mn-sb)}</b> qoʻshing.`;
   document.documentElement.style.setProperty('--dockh',n?dk.offsetHeight+'px':'0px');
-  $('lines').innerHTML=ids().map(i=>{const m=by(i);return `<div class="crl"><div class="crm">${pimg(m)}</div><div class="cri"><b>${esc(m.n)}</b><span>${fmt(m.p)}</span></div><div class="crq"><button data-d="${i}" aria-label="Kamaytirish">−</button><b>${cart[i]}</b><button data-i="${i}" aria-label="Koʻpaytirish">+</button></div></div>`}).join('');
+  $('lines').innerHTML=ids().map(i=>{const m=by(i);return `<div class="crl"><div class="crm">${pimg(m)}</div><div class="cri"><b>${esc(storeText(m.n))}</b><span>${fmt(m.p)}</span></div><div class="crq"><button data-d="${i}" aria-label="Kamaytirish">−</button><b>${cart[i]}</b><button data-i="${i}" aria-label="Koʻpaytirish">+</button></div></div>`}).join('');
   $('cempty').hidden=n>0;$('ctot').textContent=fmt(sb);$('cnext').disabled=!n||low||!!CFG.ordering?.closed;
   drawCk();
   syncFab();
@@ -551,7 +552,7 @@ function sheetOpen(h){$('shb').innerHTML=h;const s=$('sheet');s.hidden=false;voi
 function sheetClose(now){const s=$('sheet');if(s.hidden)return;s.classList.remove('on');if(now){s.hidden=true;return}setTimeout(()=>{if(!s.classList.contains('on'))s.hidden=true},200)}
 function openCats(){sheetOpen(`<div class="sht">Kategoriyalar</div><div class="shl">${CATS.map(c=>`<button class="shi" data-c="${esc(c)}"><span>${esc(c)}</span><em>${menu.filter(m=>m.c===c).length}</em></button>`).join('')}</div>`)}
 function openDel(){const mn=CFG.minOn&&CFG.minSum>0?CFG.minSum:0;sheetOpen(`<div class="sht">Yetkazish shartlari</div><div class="shl">${CFG.delOn?`<div class="shr"><span>Birinchi 1 km</span><b>${fmt(CFG.delFirst)}</b></div><div class="shr"><span>Keyingi har bir km</span><b>${fmt(CFG.delKm)}</b></div><div class="shr"><span>Narx manzilingizga qarab avtomatik hisoblanadi</span></div>`:''}${mn?`<div class="shr"><span>Minimal buyurtma</span><b>${fmt(mn)}</b></div>`:''}</div>`)}
-function openDish(id){const m=by(id);if(!m)return;sheetOpen(`<div class="dsi">${pimg(m)}</div><h3 class="dsn">${esc(m.n)}</h3>${m.d?`<p class="dsd">${esc(m.d)}</p>`:''}<div class="dsb">${priceLabel(m)}<div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`)}
+function openDish(id){const m=by(id);if(!m)return;sheetOpen(`<div class="dsi">${pimg(m)}</div><h3 class="dsn">${esc(storeText(m.n))}</h3>${m.d?`<p class="dsd">${esc(m.d)}</p>`:''}<div class="dsb">${priceLabel(m)}<div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`)}
 /* sahifalar (orqaga tugmasi, brauzer va Telegram "Orqaga" bilan ishlaydi) */
 const syncBB=()=>{try{(pages.length||axOpen)?TW.BackButton.show():TW.BackButton.hide()}catch(e){}document.body.classList.toggle('pgo',pages.length>0||axOpen)};
 function syncFab(){const f=$('fab'),r=$('menu').getBoundingClientRect();f.hidden=!(pages.includes('pgcat')||(r.top<innerHeight*.65&&r.bottom>innerHeight*.25))||pages.some(p=>p!=='pgcat')}
@@ -597,7 +598,7 @@ $('sheet').onclick=e=>{if(e.target.id==='sheet')sheetClose()};
 $('cbtn').onclick=$('dc').onclick=()=>{openPage('pgc');refreshCfg()};
 $('dd').onclick=openDel;$('fab').onclick=openCats;
 $('cnext').onclick=()=>{if(cnt()){warmGeo();openPage('pgk');refreshCfg().then(()=>quoteSoon(0))}};
-$('cclr').onclick=()=>{const go=()=>{cart={};keep();refresh_all();drawCart()};const msg='Savatchadagi hamma taomlar oʻchirilsinmi?';(TW&&TW.showConfirm)?TW.showConfirm(msg,ok=>{if(ok)go()}):(confirm(msg)&&go())};
+$('cclr').onclick=()=>{const go=()=>{cart={};keep();refresh_all();drawCart()};const msg=storeText('Savatchadagi hamma taomlar oʻchirilsinmi?');(TW&&TW.showConfirm)?TW.showConfirm(msg,ok=>{if(ok)go()}):(confirm(msg)&&go())};
 function refresh_all(){document.querySelectorAll('.pb[data-id]').forEach(c=>{const m=by(c.dataset.id);if(m)c.innerHTML=pctl(m)})}
 $('q').oninput=e=>{qs=e.target.value.trim().toLowerCase();drawMenu()};
 const phDigits=v=>{let d=String(v).replace(/\D/g,'');d=d.startsWith('998')?d.slice(3):d.replace(/^0+/,'');return d.slice(0,9)};
@@ -809,7 +810,7 @@ $('adr').onclick=openAddr;$('mpx').onclick=()=>{stopLoc();$('mp').hidden=true};$
 $('mpok').onclick=()=>{const n=MX&&MX.center();if(!cur||!n||cur.lat!==n.lat||cur.lng!==n.lng)return;stopLoc();pick={lat:cur.lat,lng:cur.lng};padr=cur.addr||'';saveAddr({lat:pick.lat,lng:pick.lng,t:padr});$('mp').hidden=true;drawAddr();quoteSoon(0)};
 function done(o,id){
   $('ok').innerHTML=`<div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Buyurtmangiz qabul qilindi</h2><div class="no">№ ${id}</div>
-<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(i.n)} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>Naqd pul, kuryerga</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
+<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>Naqd pul, kuryerga</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
 ${(INIT||keyboardLaunch)?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
   openPage('pgd',true);
 }
@@ -865,7 +866,7 @@ function renderAx(){
   $('axx').setAttribute('aria-label',ru?'Закрыть':'Yopish');
   const row=(label,value)=>`<div class="profileRow"><span>${label}</span><strong>${esc(value)}</strong></div>`;
   if(profilePage==='profile'){
-    $('axb').innerHTML=`<section class="identity"><span class="monogram">${esc(initials)}</span><div><h2>${esc(name)}</h2>${me.un?`<p>@${esc(me.un)}</p>`:''}</div></section>
+    $('axb').innerHTML=`<section class="identity" translate="no"><span class="monogram">${esc(initials)}</span><div><h2>${esc(name)}</h2>${me.un?`<p>@${esc(me.un)}</p>`:''}</div></section>
       <div class="profileRows">${me.ph?row(ru?'Телефон':'Telefon',me.ph):''}${me.ad?row(ru?'Адрес доставки':'Yetkazish manzili',me.ad):''}
       ${row(ru?'Сумма доставленных заказов':'Yetkazilgan buyurtmalar summasi',money(me.s))}
       <button class="profileLink" id="profileOrders"><span>${orders}</span><span>${me.n} <i aria-hidden="true">›</i></span></button></div>`;
@@ -875,7 +876,7 @@ function renderAx(){
   function order(o){
     const active=o.st<3;
     return `<article class="receipt"><div class="receiptHead"><div><b>№ ${o.id}</b><small>${dmy(o.t)} · ${hm(o.t)}</small></div><span class="orderState ${active?'current':''}">${esc(status(o))}</span></div>
-      ${active?stepper(o):''}<div class="receiptItems">${o.items.map(i=>`<div><span>${esc(i.n)}</span><small>× ${i.q}</small></div>`).join('')}</div>
+      ${active?stepper(o):''}<div class="receiptItems">${o.items.map(i=>`<div><span>${esc(storeText(i.n))}</span><small>× ${i.q}</small></div>`).join('')}</div>
       ${o.addr?row(ru?'Адрес':'Manzil',o.addr):''}${o.fee?row(ru?'Доставка':'Yetkazish',money(o.fee)):''}
       <div class="receiptTotal"><span>${ru?'Итого':'Jami'}</span><strong>${money(o.total)}</strong></div></article>`;
   }
@@ -903,7 +904,15 @@ async function loadMy(){
   try{
     const r=await fetch('/api/my',{headers:tgH(),cache:'no-store'});if(r.status===401&&keyboardLaunch&&axOpen){$('axb').textContent='Menyuni yangilash uchun botda /start ni bosing.';return}
     if(!r.ok)throw new Error(r.status);
-    const d=await r.json(),old=MY;MY=d;
+    const d=await r.json(),old=MY;
+    if(d.me?.lang&&d.me.lang!==storeLanguage){
+      const target=new URL(location.href);
+      target.searchParams.set('lang',d.me.lang);
+      if(!target.hash&&launchParams.size)target.hash=launchParams.toString();
+      location.replace(target.href);
+      return;
+    }
+    MY=d;
     if(!pre){pre=true;prefill(d.me)}
     if(old)for(const o of d.orders){const p=old.orders.find(x=>x.id===o.id);if(p&&(p.st!==o.st||p.cr!==o.cr||p.kp!==o.kp)){hap(o.st===4?'error':'success');break}}
     renderAx();renderTrk();

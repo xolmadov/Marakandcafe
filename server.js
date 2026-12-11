@@ -290,7 +290,7 @@ async function notifyUser(o,k){
   if(!o.uid||!E.BOT_TOKEN||!DM[k])return;
   const ru=customerBot.state(o.uid).lang==='ru';
   const states={acc:'принят',cook:'готовится',rdy:'готов',cl:'принят курьером',way:'в пути',dl:'доставлен',cx:'отменён'};
-  try{await tgCall('sendMessage',{chat_id:o.uid,text:ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o),parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders'}}]]}}:{})})}
+  try{await tgCall('sendMessage',{chat_id:o.uid,text:ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o),parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
   catch(e){/* foydalanuvchi botni ishga tushirmagan boʻlishi mumkin */}
 }
 const KST={acc:1,way:2,dl:3,cx:4};
@@ -541,6 +541,7 @@ const server=http.createServer(async(req,res)=>{try{
   res.setHeader('x-content-type-options','nosniff');res.setHeader('referrer-policy','strict-origin-when-cross-origin');res.setHeader('permissions-policy','geolocation=(self), camera=(), microphone=(), payment=()');res.setHeader('cross-origin-opener-policy','same-origin');
   if(req.headers['x-forwarded-proto']==='https')res.setHeader('strict-transport-security','max-age=31536000; includeSubDomains');
   if(M==='GET'){
+    if(u==='/store-language.js')return sendFile(res,path.join(PUB,'store-language.js'),'text/javascript; charset=utf-8',{'cache-control':'no-cache'});
     if(u==='/healthz')return send(res,200,{ok:1,db:SB?'supabase':'local',revision:E.RENDER_GIT_COMMIT?.slice(0,8)});
     if(u==='/')return page(res,'index.html',{},true);
     if(u===AP)return page(res,'admin.html',{'x-robots-tag':'noindex, nofollow','cache-control':'no-store','referrer-policy':'same-origin'});

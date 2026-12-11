@@ -17,7 +17,8 @@ test('Orders button launches the authenticated Mini App directly in either langu
   assert.deepEqual(rows().flat().map(b=>b.text),['Menyuni ochish','Til','Buyurtmalarim','Fikr-mulohaza']);
   assert.equal(replies.at(-1).reply_markup.one_time_keyboard,false);
   const orders=new URL(rows()[2][0].web_app.url);
-  assert.equal(orders.search,'?open=orders');
+  assert.equal(orders.searchParams.get('open'),'orders');
+  assert.equal(orders.searchParams.get('lang'),'uz');
   const token=new URLSearchParams(orders.hash.slice(1)).get('launch');
   assert.equal(keyboardUser(token,'test'),5);
   assert.equal(keyboardUser(token.replace(/^5/, '6'),'test'),null);
@@ -26,6 +27,7 @@ test('Orders button launches the authenticated Mini App directly in either langu
   assert.equal(replies.at(-1).reply_markup.inline_keyboard[0].length,2);
   await callback('lang|ru');
   assert.equal(rows()[2][0].text,'Мои заказы');
+  assert.equal(new URL(rows()[2][0].web_app.url).searchParams.get('lang'),'ru');
   await msg('Обратная связь');
   assert.equal(replies.at(-1).text,'Напишите ваш отзыв.');
 });

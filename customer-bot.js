@@ -14,7 +14,10 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl})
   function keyboard(lang,id) {
     const ru=lang==='ru';
     function appButton(text,page){
-      return url?{text,web_app:{url:launchUrl(id,page)}}:{text};
+      if(!url)return {text};
+      const link=new URL(launchUrl(id,page));
+      link.searchParams.set('lang',lang);
+      return {text,web_app:{url:link.href}};
     }
     return {resize_keyboard:true,one_time_keyboard:false,keyboard:[
       [appButton(ru?'Открыть меню':'Menyuni ochish','menu')],
@@ -48,7 +51,7 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl})
         if(kind==='lang'){
           lang=value;
           await save(id,{...s,lang});
-          if(url)await call('setChatMenuButton',{chat_id:id,menu_button:{type:'web_app',text:lang==='ru'?'Меню':'Menyu',web_app:{url}}}).catch(()=>{});
+          if(url)await call('setChatMenuButton',{chat_id:id,menu_button:{type:'web_app',text:lang==='ru'?'Меню':'Menyu',web_app:{url:url+'/?lang='+lang}}}).catch(()=>{});
         }
         await call('editMessageReplyMarkup',{chat_id:id,message_id:m.message_id,reply_markup:{inline_keyboard:[]}}).catch(()=>{});
         return say(kind==='lang'?(lang==='ru'?'Выбран русский язык.':'Oʻzbek tili tanlandi.'):'Marakand Cafe');
