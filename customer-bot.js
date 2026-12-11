@@ -3,7 +3,7 @@ const labels = {
   ru: ['🍽 Меню', '🧾 Мои заказы', '🌐 Сменить язык', '💬 Обратная связь']
 };
 const feedbackDuration = 2 * 60 * 60 * 1000;
-function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
+function createCustomerBot({db, call, url, queue, persist, customer, launchUrl}) {
   function state(id) {
     return db.inboxes[id] || {lang:'uz', read:0, messages:[]};
   }
@@ -11,16 +11,17 @@ function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
     await persist(id,next);
     db.inboxes[id]=next;
   }
-  function keyboard(lang) {
+  function keyboard(lang,id) {
     const ru=lang==='ru';
-    const rows=[];
-    if(url){
-      rows.push([{text:ru?'Открыть меню':'Menyuni ochish',web_app:{url}}]);
-      rows.push([{text:ru?'Мои заказы':'Buyurtmalarim',web_app:{url:url+'/?open=orders'}}]);
+    function appButton(text,page){
+      return url?{text,web_app:{url:launchUrl(id,page)}}:{text};
     }
-    rows.push([{text:ru?'Обратная связь':'Fikr-mulohaza',callback_data:'feedback'},
-      {text:ru?'Язык':'Til',callback_data:'language'}]);
-    return {inline_keyboard:rows};
+    return {resize_keyboard:true,one_time_keyboard:false,keyboard:[
+      [appButton(ru?'Открыть меню':'Menyuni ochish','menu')],
+      [{text:ru?'Язык':'Til'}],
+      [appButton(ru?'Мои заказы':'Buyurtmalarim','orders')],
+      [{text:ru?'Обратная связь':'Fikr-mulohaza'}]
+    ]};
   }
   async function handle(update) {
     const cb=update.callback_query,m=cb?cb.message:update.message;
@@ -31,7 +32,7 @@ function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
     await queue('customer:'+id,async()=>{
       await customer(from);
       let s=state(id),lang=s.lang;
-      const say=(text,markup=keyboard(lang))=>call('sendMessage',{chat_id:id,text,reply_markup:markup});
+      const say=(text,markup=keyboard(lang,id))=>call('sendMessage',{chat_id:id,text,reply_markup:markup});
       const ru=lang==='ru',text=m.text?.trim()||'';
       const chooseLanguage=()=>say('Til / Язык',{inline_keyboard:[[{text:'Oʻzbekcha',callback_data:'lang|uz'},{text:'Русский',callback_data:'lang|ru'}]]});
       async function openFeedback(){
@@ -49,19 +50,15 @@ function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
           await save(id,{...s,lang});
           if(url)await call('setChatMenuButton',{chat_id:id,menu_button:{type:'web_app',text:lang==='ru'?'Меню':'Menyu',web_app:{url}}}).catch(()=>{});
         }
-        return call('editMessageText',{chat_id:id,message_id:m.message_id,text:'Marakand Cafe',reply_markup:keyboard(lang)})
-          .catch(e=>{if(!String(e.message).includes('not modified'))throw e});
+        await call('editMessageReplyMarkup',{chat_id:id,message_id:m.message_id,reply_markup:{inline_keyboard:[]}}).catch(()=>{});
+        return say(kind==='lang'?(lang==='ru'?'Выбран русский язык.':'Oʻzbek tili tanlandi.'):'Marakand Cafe');
       }
       const [menu,history,language,feedback]=[0,1,2,3].map(index=>Object.values(labels).some(row=>row[index]===text));
-      if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)||menu||history){
-        if(!s.inlineMenu){
-          await say(ru?'Добро пожаловать!':'Xush kelibsiz!',{remove_keyboard:true});
-          await save(id,{...s,inlineMenu:true});
-        }
+      if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)||menu||history||['Menyuni ochish','Открыть меню','Buyurtmalarim','Мои заказы'].includes(text)){
         return say('Marakand Cafe');
       }
-      if(language)return chooseLanguage();
-      if(feedback)return openFeedback();
+      if(language||text==='Til'||text==='Язык')return chooseLanguage();
+      if(feedback||text==='Fikr-mulohaza'||text==='Обратная связь')return openFeedback();
       const sentAt=m.date?m.date*1000:Date.now();
       if(!s.feedbackUntil||Date.now()>=s.feedbackUntil||sentAt<Math.floor(s.feedbackFrom/1000)*1000||sentAt>=s.feedbackUntil)
         return say(ru?'Для сообщения нажмите «Обратная связь».':'Yozish uchun «Fikr-mulohaza»ni bosing.');
@@ -93,7 +90,7 @@ function createCustomerBot({db, call, url, queue, persist, customer, stage}) {
       const message={key,out:true,text,time:Date.now(),status:'pending'};
       const messages=prior?s.messages.map(item=>item===prior?message:item):[...s.messages,message];
       await save(id,{...s,messages});
-      try{await call('sendMessage',{chat_id:id,text,reply_markup:keyboard(s.lang)})}
+      try{await call('sendMessage',{chat_id:id,text,reply_markup:keyboard(s.lang,id)})}
       catch(e){
         const status=e.telegramRejected?'failed':'unknown';
         await save(id,{...s,messages:messages.map(item=>item===message?{...message,status}:item)});

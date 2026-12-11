@@ -1,9 +1,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const {keyboardLink,keyboardUser}=require('./keyboard-link');
 const {createCustomerBot}=require('./customer-bot');
 function fixture(){
   const replies=[],id=5,db={inboxes:{}};
-  const bot=createCustomerBot({db,url:'https://example.org',customer:async()=>{},persist:async()=>{},queue:(key,action)=>action(),call:async(method,payload)=>replies.push({method,...payload})});
+  const bot=createCustomerBot({db,url:'https://example.org',launchUrl:(id,page)=>keyboardLink('https://example.org',page,id,'test'),customer:async()=>{},persist:async()=>{},queue:(key,action)=>action(),call:async(method,payload)=>replies.push({method,...payload})});
   const chat={type:'private',id},from={id};
   const callback=data=>bot.handle({callback_query:{from,data,message:{chat,message_id:3}}});
   const msg=(text,message_id=1)=>bot.handle({message:{chat,from,text,message_id}});
@@ -12,11 +13,21 @@ function fixture(){
 test('Orders button launches the authenticated Mini App directly in either language',async()=>{
   const {replies,callback,msg}=fixture();
   await msg('/start');
-  const rows=()=>replies.at(-1).reply_markup.inline_keyboard;
-  assert.deepEqual(rows()[1][0],{text:'Buyurtmalarim',web_app:{url:'https://example.org/?open=orders'}});
+  const rows=()=>replies.at(-1).reply_markup.keyboard;
+  assert.deepEqual(rows().flat().map(b=>b.text),['Menyuni ochish','Til','Buyurtmalarim','Fikr-mulohaza']);
+  assert.equal(replies.at(-1).reply_markup.one_time_keyboard,false);
+  const orders=new URL(rows()[2][0].web_app.url);
+  assert.equal(orders.search,'?open=orders');
+  const token=new URLSearchParams(orders.hash.slice(1)).get('launch');
+  assert.equal(keyboardUser(token,'test'),5);
+  assert.equal(keyboardUser(token.replace(/^5/, '6'),'test'),null);
+  assert.equal(keyboardUser(token,'test',Date.now()+31*86400000),null);
+  await msg('Til');
+  assert.equal(replies.at(-1).reply_markup.inline_keyboard[0].length,2);
   await callback('lang|ru');
-  assert.equal(rows()[1][0].text,'Мои заказы');
-  assert.equal(replies.at(-1).method,'editMessageText');
+  assert.equal(rows()[2][0].text,'Мои заказы');
+  await msg('Обратная связь');
+  assert.equal(replies.at(-1).text,'Напишите ваш отзыв.');
 });
 test('Feedback requires an explicit opening and expires exactly two hours after the tap',async t=>{
   const {db,id,callback,msg,replies}=fixture();

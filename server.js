@@ -400,7 +400,14 @@ async function tgStart(){
 // ---- Telegram Mini App foydalanuvchilari ----
 const saveUser=x=>{if(SB)sbPut('user:'+x.id,x).catch(e=>console.error('Foydalanuvchini saqlash xatosi:',e.message));else try{saveLocal()}catch(e){console.error(e.message)}};
 // Mini App berган initData ni Telegram imzosi bilan tekshiradi (soxta ID yuborib boʻlmaydi)
+const {keyboardLink,keyboardUser}=require('./keyboard-link');
 function tgUser(req){
+  if(req.headers['x-tg-init'])return telegramUser(req);
+  const id=keyboardUser(req.headers['x-tg-launch'],E.BOT_TOKEN);
+  const x=id&&db.users[id];
+  return x?{id:x.id,first_name:x.fn,last_name:x.ln,username:x.un,language_code:x.lc}:null;
+}
+function telegramUser(req){
   const raw=String(req.headers['x-tg-init']||'');if(!raw||raw.length>4096||!E.BOT_TOKEN)return null;
   let p;try{p=new URLSearchParams(raw)}catch{return null}
   const hash=p.get('hash');if(!hash||!/^[a-f0-9]{64}$/.test(hash))return null;p.delete('hash');
@@ -416,7 +423,7 @@ function touchUser(u,noSave){
   else if(x.fn!==fn||x.ln!==ln||x.un!==un||n-x.t1>36e5){Object.assign(x,{fn,ln,un,lc,t1:n});ch=true}
   if(ch&&!noSave)saveUser(x);return x}
 const customerBot=require('./customer-bot').createCustomerBot({
-  db,call:tgCall,url:WA,queue,stage:kst,
+  db,call:tgCall,url:WA,queue,launchUrl:(id,page)=>keyboardLink(WA,page,id,E.BOT_TOKEN),
   customer:async from=>{
     const existing=db.users[from.id];
     const previousTime=existing?.t1;
@@ -631,7 +638,9 @@ const server=http.createServer(async(req,res)=>{try{
     let dq={fee:0,km:0};if(cf.delOn){try{dq=await quote(b)}catch(e){return send(res,400,{error:e.message})}}
     if(rejectClosed())return; // Yetkazish hisoblanayotganda kafe yopilishi mumkin.
     const sub=total,fee=dq.fee||0,gp=dq.lat!=null?{lat:dq.lat,lng:dq.lng}:geo?{lat:+la.toFixed(6),lng:+lo.toFixed(6)}:null;
-    const tu=tgUser(req),o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,total:sub+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
+    const tu=tgUser(req);
+    if(req.headers['x-tg-launch']&&!tu)return send(res,401,{error:'Botda /start ni bosib menyuni yangilang.'});
+    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,total:sub+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
     L.push(now);ordT.set(ip,L);db.orders.push(o);
     if(tu){const x=touchUser(tu,true);x.n++;x.ph=phone;x.ad=addr;x.t1=now;saveUser(x)}
     if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});

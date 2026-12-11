@@ -810,7 +810,7 @@ $('mpok').onclick=()=>{const n=MX&&MX.center();if(!cur||!n||cur.lat!==n.lat||cur
 function done(o,id){
   $('ok').innerHTML=`<div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Buyurtmangiz qabul qilindi</h2><div class="no">№ ${id}</div>
 <div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(i.n)} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>Naqd pul, kuryerga</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
-${INIT?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
+${(INIT||keyboardLaunch)?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
   openPage('pgd',true);
 }
 $('go').onclick=async()=>{
@@ -825,15 +825,18 @@ $('go').onclick=async()=>{
     const d=await r.json();
     if(!r.ok&&d.ordering?.closed){cfgSeq++;CFG.ordering=d.ordering;drawCart();return}
     if(!r.ok)throw new Error(d.error||'Xatolik');
-    Object.assign(snap,{total:d.total,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT){hap();loadMy()}
+    Object.assign(snap,{total:d.total,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT||keyboardLaunch){hap();loadMy()}
   }catch(e){reloadMenu();$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
   finally{submitting=false;drawCk()}
 };
 /* ====== Telegram Mini App: profil, "Mening buyurtmalarim", jonli holat ====== */
 let INIT='',TW=null,MY=null,axOpen=false,myT=0,pre=false;
-try{INIT=new URLSearchParams(location.hash.slice(1)).get('tgWebAppData')||''}catch(e){}
-const inTG=!!INIT||!!window.TelegramWebviewProxy;
-const tgH=()=>INIT?{'x-tg-init':INIT}:{};
+const launchParams=new URLSearchParams(location.hash.slice(1));
+INIT=launchParams.get('tgWebAppData')||'';
+const keyboardLaunch=launchParams.get('launch')||'';
+const inTG=!!(INIT||keyboardLaunch||window.TelegramWebviewProxy);
+const tgH=()=>INIT?{'x-tg-init':INIT}:keyboardLaunch?{'x-tg-launch':keyboardLaunch}:{};
+
 const hm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}):'';
 const dmy=t=>new Date(t).toLocaleDateString('ru-RU',{timeZone:'Asia/Tashkent',day:'2-digit',month:'2-digit'});
 const SLB=['Yuborildi','Tayyorlash','Yoʻlda','Yetkazildi'];
@@ -895,10 +898,11 @@ function prefill(me){
   if(!$('fn').value)$('fn').value=[me.fn||u.first_name,me.ln||u.last_name].filter(Boolean).join(' ');
   if(!$('fp').value&&me.ph&&phDigits(me.ph).length===9)$('fp').value=lastPh=phFmt(phDigits(me.ph));
 }
-function schedule(){clearTimeout(myT);if(!INIT||document.hidden)return;if(axOpen||(MY&&MY.orders.some(o=>o.st<3)))myT=setTimeout(loadMy,axOpen?5000:15000)}
+function schedule(){clearTimeout(myT);if(!(INIT||keyboardLaunch)||document.hidden)return;if(axOpen||(MY&&MY.orders.some(o=>o.st<3)))myT=setTimeout(loadMy,axOpen?5000:15000)}
 async function loadMy(){
   try{
-    const r=await fetch('/api/my',{headers:tgH(),cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const r=await fetch('/api/my',{headers:tgH(),cache:'no-store'});if(r.status===401&&keyboardLaunch&&axOpen){$('axb').textContent='Menyuni yangilash uchun botda /start ni bosing.';return}
+    if(!r.ok)throw new Error(r.status);
     const d=await r.json(),old=MY;MY=d;
     if(!pre){pre=true;prefill(d.me)}
     if(old)for(const o of d.orders){const p=old.orders.find(x=>x.id===o.id);if(p&&(p.st!==o.st||p.cr!==o.cr||p.kp!==o.kp)){hap(o.st===4?'error':'success');break}}
@@ -920,7 +924,7 @@ function closeAx(){
   renderTrk();schedule();
 }
 function initApp(){
-  if(!INIT)return;
+  if(!(INIT||keyboardLaunch))return;
   document.body.classList.add('tg');
   const cb=$('cbtn'),w=document.createElement('div'),p=document.createElement('button');
   w.className='hr';cb.parentNode.insertBefore(w,cb);
