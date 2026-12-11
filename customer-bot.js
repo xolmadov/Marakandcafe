@@ -54,7 +54,16 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl})
         return say(kind==='lang'?(lang==='ru'?'Выбран русский язык.':'Oʻzbek tili tanlandi.'):'Marakand Cafe');
       }
       const [menu,history,language,feedback]=[0,1,2,3].map(index=>Object.values(labels).some(row=>row[index]===text));
-      if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)||menu||history||['Menyuni ochish','Открыть меню','Buyurtmalarim','Мои заказы'].includes(text)){
+      if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)){
+        const name=from.first_name?.trim()||from.username?.trim();
+        const hello=ru?'Здравствуйте':'Assalomu alaykum';
+        const welcome=ru?'Добро пожаловать в бот Marakand Cafe!':'Marakand Cafe botiga xush kelibsiz!';
+        const greeting=hello+(name?', '+name:'')+'! '+welcome;
+        return call('sendMessage',{chat_id:id,text:greeting,
+          entities:[{type:'blockquote',offset:0,length:greeting.length}],
+          reply_markup:keyboard(lang,id)});
+      }
+      if(menu||history||['Menyuni ochish','Открыть меню','Buyurtmalarim','Мои заказы'].includes(text)){
         return say('Marakand Cafe');
       }
       if(language||text==='Til'||text==='Язык')return chooseLanguage();

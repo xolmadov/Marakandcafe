@@ -2,10 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {keyboardLink,keyboardUser}=require('./keyboard-link');
 const {createCustomerBot}=require('./customer-bot');
-function fixture(){
+function fixture(first_name){
   const replies=[],id=5,db={inboxes:{}};
   const bot=createCustomerBot({db,url:'https://example.org',launchUrl:(id,page)=>keyboardLink('https://example.org',page,id,'test'),customer:async()=>{},persist:async()=>{},queue:(key,action)=>action(),call:async(method,payload)=>replies.push({method,...payload})});
-  const chat={type:'private',id},from={id};
+  const chat={type:'private',id},from={id,first_name};
   const callback=data=>bot.handle({callback_query:{from,data,message:{chat,message_id:3}}});
   const msg=(text,message_id=1)=>bot.handle({message:{chat,from,text,message_id}});
   return {replies,db,id,callback,msg};
@@ -42,4 +42,17 @@ test('Feedback requires an explicit opening and expires exactly two hours after 
   assert.deepEqual(db.inboxes[id].messages.map(m=>m.text),['inside']);
   await callback('feedback');await msg('new feedback',4);
   assert.equal(db.inboxes[id].messages.length,2);
+});
+
+test('Start greets the Telegram user in a single quote in the selected language',async()=>{
+  const name='HMT <&> 🌿', {replies,msg,callback}=fixture(name);
+  await msg('/start');
+  assert.equal(replies.length,1);
+  const welcome=replies[0];
+  assert.equal(welcome.text,'Assalomu alaykum, '+name+'! Marakand Cafe botiga xush kelibsiz!');
+  assert.deepEqual(welcome.entities,[{type:'blockquote',offset:0,length:welcome.text.length}]);
+  assert.ok(welcome.reply_markup.keyboard);
+  await callback('lang|ru');
+  await msg('/start');
+  assert.equal(replies.at(-1).text,'Здравствуйте, '+name+'! Добро пожаловать в бот Marakand Cafe!');
 });
