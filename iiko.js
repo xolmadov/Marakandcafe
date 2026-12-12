@@ -350,6 +350,68 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     return res;
   }
 
+  // ---------- Dostavka buyurtmasi (/api/1/deliveries/create) ----------
+  // IIKO_ORDER_MODE=delivery boʻlsa buyurtma stolga emas, kassadagi "Доставка" ekraniga
+  // tasdiqlanmagan (Неподтв.) dostavka sifatida tushadi. Boʻlmasa eski usul (stol) ishlaydi.
+  // IIKO_DELIVERY_SERVICE=pickup — "Самовывоз" (manzilsiz, sinov uchun qulay); aks holda "Доставка курьером".
+  const MODE = /^delivery$/i.test(String(E.IIKO_ORDER_MODE || '').trim()) ? 'delivery' : 'table';
+  const PICKUP = /^(pickup|samovyvoz|self)$/i.test(String(E.IIKO_DELIVERY_SERVICE || '').trim());
+  function orderItems(o) {
+    const items = (o.items || []).filter(i => i.id && i.q > 0).map(i => ({
+      type: 'Product', productId: String(i.id), amount: +i.q, price: +i.p,
+      ...(i.sz ? { productSizeId: i.sz } : {}),
+    }));
+    if (!items.length) throw new Error('Buyurtmada iiko taomi yoʻq');
+    return items;
+  }
+  const orderInfo = o => [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ');
+  async function createDeliveryOrder(o) {
+    if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
+    const org = await ensureOrg();
+    const tg = await terminalGroup();
+    const info = orderInfo(o).slice(0, 480);
+    const items = orderItems(o);
+    // iiko telefonni +998901234567 koʻrinishida kutadi
+    const phone = String(o.phone || '').replace(/[^\d+]/g, '');
+    if (!/^\+?\d{8,40}$/.test(phone)) throw new Error('Dostavka uchun mijoz telefoni kerak');
+    const service = PICKUP ? 'DeliveryByClient' : 'DeliveryByCourier';
+    const base = {
+      externalNumber: String(o.id).slice(0, 50),
+      phone: phone.startsWith('+') ? phone : '+' + phone,
+      orderServiceType: service,
+      comment: info,
+      customer: { name: String(o.name || 'Mijoz').slice(0, 60), type: 'one-time' },
+      items,
+    };
+    const coords = o.lat != null && o.lng != null ? { coordinates: { latitude: +o.lat, longitude: +o.lng } } : {};
+    const note = String(o.addr || '').slice(0, 500);
+    // Kuryer uchun manzil: avval koordinata + izoh, iiko rad etsa — matnli (legacy) manzil bilan qayta
+    const points = PICKUP ? [null] : [
+      { ...coords, comment: note },
+      { ...coords, comment: note, address: { type: 'legacy', street: { name: (note || 'Manzil izohda').slice(0, 60), city: '' }, house: '-' } },
+    ];
+    const send = order => call('/api/1/deliveries/create', { organizationId: org, terminalGroupId: tg, order }, 60000);
+    let j, last;
+    for (const p of points) {
+      try { j = await send(p ? { ...base, deliveryPoint: p } : base); break; }
+      catch (e) {
+        last = e;
+        if (e.status !== 400) throw e;
+        log.error('iiko deliveries/create 400, boshqa manzil shakli bilan qayta:', short(e.message));
+      }
+    }
+    if (!j) throw last;
+    const res = { kind: 'delivery', service, section: PICKUP ? 'Самовывоз' : 'Доставка', table: '', orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
+    const ci = j.orderInfo && j.orderInfo.creationStatus;
+    if (ci === 'Error') { const x = j.orderInfo.errorInfo || {}; throw Object.assign(new Error(short(x.message || x.description || 'iiko Error')), res); }
+    if (ci !== 'Success' && res.correlationId) {
+      const w = await waitCommand(res.correlationId);
+      if (!w.ok) throw Object.assign(new Error(w.err), res);
+    }
+    return res;
+  }
+  const createOrder = o => (MODE === 'delivery' ? createDeliveryOrder(o) : createTableOrder(o));
+
   // Admin uchun tekshiruv: terminal guruhlar va zallar boʻyicha iiko ning xom javoblari (kalitlarsiz)
   async function diag(orderIds) {
     const out = {}, cut = o => JSON.parse(JSON.stringify(o == null ? null : o, (k, v) => (k === 'schema' ? '[schema]' : v)));
@@ -416,13 +478,13 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   async function refresh() { await runMenu(true); await runStops(); return status(); }
 
   const status = () => ({
-    on, orders: ORDERS, ready: S.base.length > 0, org: S.orgName || S.orgId, revision: S.revision,
+    on, orders: ORDERS, mode: MODE, pickup: PICKUP, ready: S.base.length > 0, org: S.orgName || S.orgId, revision: S.revision,
     items: S.base.length, cats: S.cats.length, stopped: S.menu.filter(x => x.stop).length,
     menuAt: S.menuAt, stopAt: S.stopAt, err: S.err, errAt: S.errAt, skipped: S.skipped, terminals: S.terminals.length,
   });
 
   return {
-    on, orders: ORDERS, start, refresh, status, notifyStops, createTableOrder, deliveryTables, diag,
+    on, orders: ORDERS, mode: MODE, start, refresh, status, notifyStops, createOrder, createTableOrder, createDeliveryOrder, deliveryTables, diag,
     menu: () => S.menu,
     cats: () => S.cats,
     find: id => S.menu.find(x => x.id === String(id)),

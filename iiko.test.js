@@ -1,0 +1,89 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const createIiko = require('./iiko');
+
+const KEYS = { IIKO_APP_ID: 'a', IIKO_CLIENT_SECRET: 's', IIKO_API_KEY: 'k', IIKO_ORDERS: '1', IIKO_ORG_ID: 'org1', IIKO_TERMINAL_GROUP_ID: 'tg1' };
+const order = { id: 42, name: 'Ali', phone: '+998 90 123 45 67', addr: 'Navoiy 3', lat: 40.89, lng: 72.25, note: '', fee: 5000, total: 30000, pay: 'Naqd', items: [{ id: 'p1', n: 'Osh', q: 1, p: 25000 }] };
+const silent = { log() {}, error() {} };
+
+// fetch ni almashtirib, iiko ga ketgan soʻrovlarni yozib oladi
+function mockFetch(handler) {
+  const calls = [];
+  const orig = global.fetch;
+  global.fetch = async (url, init) => {
+    const path = new URL(url).pathname, body = JSON.parse(init.body);
+    calls.push({ path, body });
+    const [status, json] = path.endsWith('/access_token') ? [200, { token: 't' }] : handler(path, body, calls);
+    return { ok: status < 400, status, text: async () => JSON.stringify(json) };
+  };
+  return { calls, restore: () => { global.fetch = orig; } };
+}
+const ok = { correlationId: 'c1', orderInfo: { id: 'o1', creationStatus: 'Success' } };
+
+test('default mode stays table: order/create is used, deliveries is not', async () => {
+  const m = mockFetch(path => (path === '/api/1/reserve/available_restaurant_sections'
+    ? [200, { restaurantSections: [{ name: 'Доставка', tables: [{ id: 't1', number: 1 }] }] }]
+    : [200, ok]));
+  try {
+    const ik = createIiko({ env: KEYS, log: silent });
+    assert.equal(ik.mode, 'table');
+    const r = await ik.createOrder(order);
+    assert.equal(r.table, 1);
+    assert.ok(m.calls.some(c => c.path === '/api/1/order/create'));
+    assert.ok(!m.calls.some(c => c.path === '/api/1/deliveries/create'));
+  } finally { m.restore(); }
+});
+
+test('delivery mode sends a courier delivery with phone, customer and coordinates, no tables', async () => {
+  const m = mockFetch(() => [200, ok]);
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    const r = await ik.createOrder(order);
+    const c = m.calls.find(x => x.path === '/api/1/deliveries/create');
+    assert.ok(c);
+    assert.equal(c.body.organizationId, 'org1');
+    assert.equal(c.body.terminalGroupId, 'tg1');
+    const o = c.body.order;
+    assert.equal(o.orderServiceType, 'DeliveryByCourier');
+    assert.equal(o.phone, '+998901234567');
+    assert.equal(o.customer.name, 'Ali');
+    assert.equal(o.tableIds, undefined);
+    assert.deepEqual(o.deliveryPoint.coordinates, { latitude: 40.89, longitude: 72.25 });
+    assert.equal(o.items[0].productId, 'p1');
+    assert.match(o.comment, /Dostavka bot #42/);
+    assert.equal(r.kind, 'delivery');
+    assert.ok(!m.calls.some(x => x.path === '/api/1/order/create'));
+  } finally { m.restore(); }
+});
+
+test('pickup mode sends DeliveryByClient without a delivery point', async () => {
+  const m = mockFetch(() => [200, ok]);
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery', IIKO_DELIVERY_SERVICE: 'pickup' }, log: silent });
+    const r = await ik.createOrder(order);
+    const o = m.calls.find(x => x.path === '/api/1/deliveries/create').body.order;
+    assert.equal(o.orderServiceType, 'DeliveryByClient');
+    assert.equal(o.deliveryPoint, undefined);
+    assert.equal(r.section, 'Самовывоз');
+  } finally { m.restore(); }
+});
+
+test('a 400 on the first address shape is retried once with a text address', async () => {
+  let n = 0;
+  const m = mockFetch(path => (path === '/api/1/deliveries/create' && n++ === 0 ? [400, { errorDescription: 'address required' }] : [200, ok]));
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    await ik.createOrder(order);
+    const sent = m.calls.filter(x => x.path === '/api/1/deliveries/create');
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].body.order.deliveryPoint.address.type, 'legacy');
+  } finally { m.restore(); }
+});
+
+test('an iiko creation error is reported, not swallowed', async () => {
+  const m = mockFetch(() => [200, { correlationId: 'c1', orderInfo: { creationStatus: 'Error', errorInfo: { message: 'Terminal is not delivery' } } }]);
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    await assert.rejects(ik.createOrder(order), /Terminal is not delivery/);
+  } finally { m.restore(); }
+});
