@@ -47,6 +47,7 @@ test('delivery mode sends a courier delivery with phone, customer and coordinate
     assert.equal(o.orderServiceType, 'DeliveryByCourier');
     assert.equal(o.phone, '+998901234567');
     assert.equal(o.customer.name, 'Ali');
+    assert.equal(o.customer.type, 'regular');
     assert.equal(o.tableIds, undefined);
     assert.deepEqual(o.deliveryPoint.coordinates, { latitude: 40.89, longitude: 72.25 });
     assert.equal(o.items[0].productId, 'p1');
