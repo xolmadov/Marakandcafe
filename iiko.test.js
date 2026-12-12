@@ -37,7 +37,7 @@ test('default mode stays table: order/create is used, deliveries is not', async 
 test('delivery mode sends a courier delivery with phone, customer and coordinates, no tables', async () => {
   const m = mockFetch(() => [200, ok]);
   try {
-    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery', IIKO_DELIVERY_SERVICE: 'courier' }, log: silent });
     const r = await ik.createOrder(order);
     const c = m.calls.find(x => x.path === '/api/1/deliveries/create');
     assert.ok(c);
@@ -73,7 +73,7 @@ test('a 400 on the first address shape is retried once with a text address', asy
   let n = 0;
   const m = mockFetch(path => (path === '/api/1/deliveries/create' && n++ === 0 ? [400, { errorDescription: 'address required' }] : [200, ok]));
   try {
-    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery', IIKO_DELIVERY_SERVICE: 'courier' }, log: silent });
     await ik.createOrder(order);
     const sent = m.calls.filter(x => x.path === '/api/1/deliveries/create');
     assert.equal(sent.length, 2);
@@ -100,5 +100,16 @@ test('delivery comment has no fee or total and only printable apostrophes', asyn
     assert.match(c, /Poytug', Navoiy ko'chasi, 3/);
     assert.match(c, /Izoh: tezroq bo'lsin/);
     assert.match(c, /To'lov: Naqd/);
+  } finally { m.restore(); }
+});
+
+test('without IIKO_DELIVERY_SERVICE the delivery is sent as pickup (Самовывоз)', async () => {
+  const m = mockFetch(() => [200, ok]);
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    await ik.createOrder(order);
+    const o = m.calls.find(x => x.path === '/api/1/deliveries/create').body.order;
+    assert.equal(o.orderServiceType, 'DeliveryByClient');
+    assert.equal(o.deliveryPoint, undefined);
   } finally { m.restore(); }
 });
