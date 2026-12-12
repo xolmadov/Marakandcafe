@@ -236,7 +236,7 @@ const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',coo
 function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
   let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n📍 ${h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
-  if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
+  if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.dv?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||'Доставка'))}</b> (kassada «Доставка» → Неподтв.)`:o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
   if(L.length)t+='\n━━━━━━━━\n'+L.map(e=>`${LG[e.k]}: <b>${h(e.by||'')}</b>${RT[e.r]||''} · ${tm(e.t)}`).join('\n');
   return t}
@@ -346,13 +346,13 @@ async function iikoSend(o){
   if(!IK.orders||ikBusy.has(o.id))return;ikBusy.add(o.id);
   o.ik={st:'wait',t:Date.now()};await saveOrder(o).catch(()=>{});await renderChats(o);
   try{
-    const r=await IK.createTableOrder(o);
-    o.ik={st:'ok',t:Date.now(),sec:r.section,tb:r.table,id:r.orderId};
-    console.log(`iiko: buyurtma #${o.id} → ${r.section}, ${r.table}-stol`);
+    const r=await IK.createOrder(o);
+    o.ik={st:'ok',t:Date.now(),sec:r.section,tb:r.table,id:r.orderId,...(r.kind==='delivery'?{dv:1}:{})};
+    console.log(`iiko: buyurtma #${o.id} → ${r.kind==='delivery'?'dostavka ('+r.section+')':r.section+', '+r.table+'-stol'}`);
   }catch(e){
     o.ik={st:'err',t:Date.now(),err:cl(e.message,200),...(e.table?{sec:e.section,tb:e.table}:{})};
     console.error(`iiko: buyurtma #${o.id} kassaga tushmadi:`,e.message);
-    if(tgOn())tgCall('sendMessage',{chat_id:CH_A,text:`⚠️ Buyurtma #${o.id} iiko kassasiga tushmadi: ${h(o.ik.err)}\nKassada "Доставка" zalini tekshiring. Tushmagan boʻlsa, buyurtma xabaridagi "Kassaga qayta yuborish" tugmasini bosing.`,parse_mode:'HTML'}).catch(()=>{});
+    if(tgOn())tgCall('sendMessage',{chat_id:CH_A,text:`⚠️ Buyurtma #${o.id} iiko kassasiga tushmadi: ${h(o.ik.err)}\nKassada ${IK.mode==='delivery'?'«Доставка» ekranini':'"Доставка" zalini'} tekshiring. Tushmagan boʻlsa, buyurtma xabaridagi "Kassaga qayta yuborish" tugmasini bosing.`,parse_mode:'HTML'}).catch(()=>{});
   }finally{ikBusy.delete(o.id)}
   await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
   await renderChats(o);
