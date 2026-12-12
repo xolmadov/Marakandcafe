@@ -353,9 +353,11 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   // ---------- Dostavka buyurtmasi (/api/1/deliveries/create) ----------
   // IIKO_ORDER_MODE=delivery boʻlsa buyurtma stolga emas, kassadagi "Доставка" ekraniga
   // tasdiqlanmagan (Неподтв.) dostavka sifatida tushadi. Boʻlmasa eski usul (stol) ishlaydi.
-  // IIKO_DELIVERY_SERVICE=pickup — "Самовывоз" (manzilsiz, sinov uchun qulay); aks holda "Доставка курьером".
+  // Standart: "Самовывоз". "Доставка курьером" faqat IIKO_DELIVERY_SERVICE=courier boʻlsa yoqiladi —
+  // iiko kuryer dostavkasida koʻcha maʼlumotnomasidan koʻcha talab qiladi, u hali sozlanmagan
+  // (koʻchasiz buyurtmada kassada "ГОТОВИТЬ" tugmasi oʻchiq qoladi).
   const MODE = /^delivery$/i.test(String(E.IIKO_ORDER_MODE || '').trim()) ? 'delivery' : 'table';
-  const PICKUP = /^(pickup|samovyvoz|self)$/i.test(String(E.IIKO_DELIVERY_SERVICE || '').trim());
+  const PICKUP = !/^(courier|kuryer|delivery)$/i.test(String(E.IIKO_DELIVERY_SERVICE || '').trim());
   function orderItems(o) {
     const items = (o.items || []).filter(i => i.id && i.q > 0).map(i => ({
       type: 'Product', productId: String(i.id), amount: +i.q, price: +i.p,
