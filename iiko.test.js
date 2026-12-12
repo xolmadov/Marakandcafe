@@ -88,3 +88,17 @@ test('an iiko creation error is reported, not swallowed', async () => {
     await assert.rejects(ik.createOrder(order), /Terminal is not delivery/);
   } finally { m.restore(); }
 });
+
+test('delivery comment has no fee or total and only printable apostrophes', async () => {
+  const m = mockFetch(() => [200, ok]);
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    await ik.createOrder({ ...order, addr: 'Poytugʻ, Navoiy koʻchasi, 3', note: 'tezroq boʼlsin' });
+    const c = m.calls.find(x => x.path === '/api/1/deliveries/create').body.order.comment;
+    assert.doesNotMatch(c, /Yetkazish|Jami|5000|30000/);
+    assert.doesNotMatch(c, /[\u02BB\u02BC\u2018\u2019]/);
+    assert.match(c, /Poytug', Navoiy ko'chasi, 3/);
+    assert.match(c, /Izoh: tezroq bo'lsin/);
+    assert.match(c, /To'lov: Naqd/);
+  } finally { m.restore(); }
+});

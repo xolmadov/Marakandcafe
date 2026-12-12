@@ -364,7 +364,11 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     if (!items.length) throw new Error('Buyurtmada iiko taomi yoʻq');
     return items;
   }
-  const orderInfo = o => [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ');
+  // Kassa printerlari Oʻzbekcha ʻ/ʼ belgilarini "?" qilib chiqaradi — oddiy apostrofga almashtiramiz.
+  const printable = s => String(s == null ? '' : s).replace(/[\u02BB\u02BC\u2018\u2019\u0060\u00B4]/g, "'");
+  // Yetkazish haqi va jami summa izohga yozilmaydi: yetkazish xizmatini kassir buyurtmaga qoʻlda qoʻshadi,
+  // jami summa esa iiko'da "Итого к оплате" da koʻrinadi.
+  const orderInfo = o => printable([`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
   async function createDeliveryOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
     const org = await ensureOrg();
