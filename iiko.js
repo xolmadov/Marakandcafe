@@ -380,7 +380,8 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       phone: phone.startsWith('+') ? phone : '+' + phone,
       orderServiceType: service,
       comment: info,
-      customer: { name: String(o.name || 'Mijoz').slice(0, 60), type: 'one-time' },
+      // Dostavkada iiko anonim (one-time) mijozni qabul qilmaydi: mijoz telefon boʻyicha bazada topiladi yoki yaratiladi
+      customer: { name: String(o.name || 'Mijoz').slice(0, 60), type: 'regular', gender: 'NotSpecified' },
       items,
     };
     const coords = o.lat != null && o.lng != null ? { coordinates: { latitude: +o.lat, longitude: +o.lng } } : {};
