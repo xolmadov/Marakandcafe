@@ -119,6 +119,7 @@ const storeRussian={
   "Rasm mavjud emas": "Нет фотографии",
   "Hozir buyurtma qabul qilmayapmiz": "Приём заказов закрыт",
   "Qabul yopiq": "Приём закрыт",
+  "Yopiq": "Закрыто",
   "Buyurtma qabul qilish vaqtincha toʻxtatildi. Iltimos, keyinroq urinib koʻring.": "Приём заказов временно приостановлен. Попробуйте позже.",
   "Savatchadagi hamma taomlar oʻchirilsinmi?": "Удалить все блюда из корзины?",
   "Taomlar": "Блюда",

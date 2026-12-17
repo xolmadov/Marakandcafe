@@ -375,6 +375,8 @@ body{padding-bottom:var(--dockh)}
 }
 .orderNotice{width:min(100%,640px);margin:0 auto;padding:14px 18px;background:#382f20;color:#f2dca8;border-bottom:1px solid #d6a84f55;font-size:14px;line-height:1.5}
 .orderNotice b{display:block;color:#fff;font-size:16px;margin-bottom:3px}
+#menuNotice{width:100%;max-width:none;margin:0 0 14px;border:1px solid #d6a84f55;border-radius:16px}
+.qty button:disabled,.crq button:disabled{opacity:.35;cursor:default}
 .tg .pbtn{width:40px;height:40px;border-radius:50%;border:1px solid #a7b8b654;background:#16353c;color:#eff5f1;font:650 14px var(--sans);letter-spacing:.02em}
 .axb{max-width:560px;padding:24px 20px 35px}.identity{display:flex;align-items:center;gap:16px;padding:12px 0 28px}
 .monogram{display:grid;place-items:center;flex:none;width:60px;height:60px;border-radius:50%;background:#16353c;border:1px solid #a7b8b654;color:#eff5f1;font:650 22px var(--sans)}
@@ -391,7 +393,7 @@ body{padding-bottom:var(--dockh)}
 <nav class="nav"><a href="#menu">Menyu</a><a href="#gallery">Galereya</a><a href="#about">Biz haqimizda</a><a href="#contact">Aloqa</a></nav>
 <button class="cb" id="cbtn">Savat <span id="ct">0 soʻm</span><b id="cn">0</b></button></div></header>
 <section class="hero" id="top"><div id="slides"></div><button class="arr l" id="pv" aria-label="Oldingi">‹</button><button class="arr r" id="nx" aria-label="Keyingi">›</button><div class="dots" id="dots"></div><div class="cnt" id="cnt"></div></section>
-<section class="sec" id="menu"><div class="w"><div class="menu-tools"><div class="sr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" aria-label="Taom yoki kategoriya qidirish" placeholder="Taom yoki kategoriya qidirish" autocomplete="off"></div><div class="cats" id="cats" aria-label="Kategoriyalar"></div></div><h2 class="menu-heading" id="menuHeading">Kategoriyalar</h2><div id="sections"><div class="sk"></div><div class="sk"></div></div></div></section>
+<section class="sec" id="menu"><div class="w"><div id="menuNotice" class="orderNotice" role="status" hidden></div><div class="menu-tools"><div class="sr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" aria-label="Taom yoki kategoriya qidirish" placeholder="Taom yoki kategoriya qidirish" autocomplete="off"></div><div class="cats" id="cats" aria-label="Kategoriyalar"></div></div><h2 class="menu-heading" id="menuHeading">Kategoriyalar</h2><div id="sections"><div class="sk"></div><div class="sk"></div></div></div></section>
 <section class="sec" id="gallery" hidden><div class="w"><h2>Kafemiz va dasturxon</h2><div class="orn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12"/><rect x="6" y="6" width="12" height="12" transform="rotate(45 12 12)"/></svg></div><p>Marakand muhitidan lavhalar</p>
 <div class="gal" id="gal"></div></div></section>
 <section class="w about" id="about"><div class="ab" id="abox"></div><div><div class="k">Biz haqimizda</div><h2>Poytugʻdagi milliy taomlar maskani</h2><p>Marakand Poytugʻdagi milliy taomlar kafesi. Bizda osh, lagʻmon, manti, shashlik va tandirda pishgan somsa tayyorlanadi.</p><p>Buyurtmangizni saytdan bering, biz uni issiq holda eshigingizgacha yetkazamiz. Kafemizga kelib oʻtirishingiz yoki kofeni oʻzingiz bilan olib ketishingiz ham mumkin.</p>
@@ -492,7 +494,9 @@ const tot=()=>ids().reduce((s,i)=>s+by(i).p*cart[i],0),cnt=()=>ids().reduce((s,i
 let CATS=[],pages=[],pageH={},hpush=0,popping=false,tick=0;
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const SL=SVG('<path d="m15 6-6 6 6 6"/>',2),SR=SVG('<path d="m9 6 6 6-6 6"/>',2);
-const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish">+</button></div>`:`<button class="pp add-dish" data-i="${m.id}" aria-label="${esc(storeText(m.n))} — Savatga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13zM8 10V7a4 4 0 0 1 8 0v3" stroke-linejoin="round" stroke-linecap="round"/></svg>Savatga</button>`;
+// Kafe yopiq paytda taom qoʻshib boʻlmaydi (server ham buyurtmani rad etadi), savatdagini kamaytirish mumkin
+const shut=()=>!!CFG.ordering?.closed;
+const pctl=m=>m.stop?`<button class="pp sold" disabled>Tugagan</button>`:cart[m.id]?`<div class="qty"><button data-d="${m.id}" aria-label="Kamaytirish">−</button><b>${cart[m.id]}</b><button data-i="${m.id}" aria-label="Koʻpaytirish"${shut()?' disabled':''}>+</button></div>`:shut()?`<button class="pp sold" disabled>Yopiq</button>`:`<button class="pp add-dish" data-i="${m.id}" aria-label="${esc(storeText(m.n))} — Savatga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13zM8 10V7a4 4 0 0 1 8 0v3" stroke-linejoin="round" stroke-linecap="round"/></svg>Savatga</button>`;
 const pimg=m=>m.img?`<img src="${esc(m.img)}" alt="${esc(storeText(m.n))}" loading="lazy" decoding="async" data-m>`:emptyPhoto;
 const priceLabel=m=>`<strong class="dish-price">${fmt(m.p)}</strong>`;
 const pcard=m=>`<div class="pc${m.stop?' sold':''}"><div class="pi" data-open="${m.id}">${pimg(m)}</div>${priceLabel(m)}<div class="pn" translate="no" data-open="${m.id}">${esc(storeText(m.n))}</div><div class="pb" data-id="${m.id}">${pctl(m)}</div></div>`;
@@ -515,9 +519,11 @@ function drawMenu(){
   }
   $('sections').innerHTML=CATS.map(c=>`<section class="cs"><button class="cth" data-c="${esc(c)}"><span>${esc(c)}</span><span class="cat-more">Hammasi ${SR}</span></button><div class="rwrap"><button class="ra l" data-ra="-1" aria-label="Oldingi">${SL}</button><div class="rw">${groups.get(c).slice(0,12).map(pcard).join('')}</div><button class="ra r" data-ra="1" aria-label="Keyingi">${SR}</button></div></section>`).join('');
 }
+let shutWas=shut();
 function drawOrdering(){
   const state=CFG.ordering||{};
-  for(const id of ['cartNotice','checkoutNotice']){
+  if(shutWas!==shut()){shutWas=shut();refresh_all()}
+  for(const id of ['menuNotice','cartNotice','checkoutNotice']){
     const el=$(id);
     el.hidden=!state.closed;
     if(state.closed&&el.dataset.message!==state.message){
@@ -538,7 +544,7 @@ function drawCart(){
   $('dd').hidden=!(CFG.delOn||mn);$('ddt').textContent=low?`Minimal buyurtma ${fmt(mn)} · yana ${fmt(mn-sb)}`:CFG.delOn?`Yetkazish narxi: ${fmt(CFG.delFirst)}dan`:`Minimal buyurtma: ${fmt(mn)}`;
   const cm=$('cmin');cm.hidden=!low;if(low)cm.innerHTML=`Minimal buyurtma summasi <b>${fmt(mn)}</b>. Yana <b>${fmt(mn-sb)}</b> qoʻshing.`;
   document.documentElement.style.setProperty('--dockh',n?dk.offsetHeight+'px':'0px');
-  $('lines').innerHTML=ids().map(i=>{const m=by(i);return `<div class="crl"><div class="crm">${pimg(m)}</div><div class="cri"><b>${esc(storeText(m.n))}</b><span>${fmt(m.p)}</span></div><div class="crq"><button data-d="${i}" aria-label="Kamaytirish">−</button><b>${cart[i]}</b><button data-i="${i}" aria-label="Koʻpaytirish">+</button></div></div>`}).join('');
+  $('lines').innerHTML=ids().map(i=>{const m=by(i);return `<div class="crl"><div class="crm">${pimg(m)}</div><div class="cri"><b>${esc(storeText(m.n))}</b><span>${fmt(m.p)}</span></div><div class="crq"><button data-d="${i}" aria-label="Kamaytirish">−</button><b>${cart[i]}</b><button data-i="${i}" aria-label="Koʻpaytirish"${shut()?' disabled':''}>+</button></div></div>`}).join('');
   const dp=firstPct(),cf=$('cfirst');cf.hidden=!(n&&dp);if(n&&dp)cf.textContent=`Birinchi buyurtmangizga ${dp}% chegirma: −${fmt(firstOff())}`;
   $('cempty').hidden=n>0;$('ctot').textContent=fmt(sb);$('cnext').disabled=!n||low||!!CFG.ordering?.closed;
   drawCk();
@@ -594,6 +600,7 @@ document.addEventListener('click',e=>{
   if(d.ra){const w=t.parentElement.querySelector('.rw');w.scrollBy({left:+d.ra*w.clientWidth*.8,behavior:'smooth'});return}
   if(d.c!==undefined&&!d.i&&!d.d){openCat(d.c);return}
   const id=d.i||d.d;if(!id)return;
+  if(d.i&&shut())return;
   if(d.i)cart[id]=Math.min(50,(cart[id]||0)+1);else if(--cart[id]<=0)delete cart[id];
   keep();refresh(id);drawCart();
 });
@@ -624,7 +631,7 @@ async function refreshCfg(){
   }catch{}
 }
 function checkHours(){
-  if(!document.hidden&&pages.some(p=>p==='pgc'||p==='pgk'))refreshCfg();
+  if(!document.hidden)refreshCfg(); // menyu ham 07:00 / 23:00 da oʻzi ochilib-yopiladi
 }
 setInterval(checkHours,30000);
 document.addEventListener('visibilitychange',checkHours);
