@@ -130,6 +130,16 @@ test('no discount type in iiko: order still goes, cashier is told to subtract by
   } finally { m.restore(); }
 });
 
+test('empty legacy dictionary: discount type comes from the new discount-type/list', async () => {
+  const list = { items: [{ id: 'del', name: 'Telegram bot', isDeleted: true }, { id: 'off', name: 'bot eski', activated: false }, { id: 'new', name: 'Telegram bot - birinchi buyurtma', activated: true }, { id: 'x', name: 'Надбавка 10%' }] };
+  const m = mockFetch(p => [200, p === '/api/1/discounts' ? { discounts: [] } : p === '/api/nomenclature/v1/discount-type/list' ? list : ok]);
+  try {
+    const r = await createIiko({ env: dEnv, log: silent }).createOrder(dOrder);
+    assert.equal(sentOrders(m)[0].discountsInfo.discounts[0].discountTypeId, 'new');
+    assert.equal(r.discounted, true);
+  } finally { m.restore(); }
+});
+
 test('iiko rejecting the discount: order is resent once without it', async () => {
   const bad = { correlationId: 'c1', orderInfo: { creationStatus: 'Error', errorInfo: { message: 'Discount not allowed' } } };
   for (const reply of [[400, { errorDescription: 'bad discount' }], [200, bad]]) {
