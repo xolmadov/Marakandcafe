@@ -355,13 +355,29 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   // Foizli tur ishlatilmaydi — kassir keyin qoʻshadigan DOSTAVKA XIZMAT ham arzonlashib ketardi.
   const DISC_ID = (E.IIKO_DISCOUNT_ID || '').trim();
   const D = { id: '', name: '', at: 0, err: '' };
+  const discMatch = i => (DISC_ID ? i.id === DISC_ID : /(^|[^a-zа-яё])(bot|бот)([^a-zа-яё]|$)/i.test(i.name || ''));
   async function syncDiscount() {
+    const seen = [], errs = [];
+    let x = null;
     try {
       const j = await call('/api/1/discounts', { organizationIds: [await ensureOrg()] }, 30000);
-      const all = [].concat(...(j.discounts || []).map(x => x.items || [])).filter(x => x && x.id && !x.isDeleted);
-      const x = all.find(i => (DISC_ID ? i.id === DISC_ID : /(^|[^a-zа-яё])(bot|бот)([^a-zа-яё]|$)/i.test(i.name || '')) && i.mode === 'FlexibleSum');
-      Object.assign(D, { id: x ? x.id : '', name: x ? x.name : '', at: Date.now(), err: x ? '' : `Mos chegirma turi topilmadi. iiko'da bor: ${all.map(i => `${i.name} (${i.mode})`).join(', ').slice(0, 300) || 'yoʻq'}` });
-    } catch (e) { D.at = Date.now(); D.err = short(e.message); }
+      const all = [].concat(...(j.discounts || []).map(o => o.items || [])).filter(i => i && i.id && !i.isDeleted);
+      seen.push(...all.map(i => `${i.name} (${i.mode})`));
+      x = all.find(i => discMatch(i) && i.mode === 'FlexibleSum');
+    } catch (e) { errs.push(short(e.message)); }
+    // Eski maʼlumotnoma boʻsh qaytsa — yangisi. Unda "mode" yoʻq: tur mos kelmasa, iiko buyurtmada rad etadi va u chegirmasiz ketadi
+    if (!x && !seen.length) {
+      try {
+        const j = await call('/api/nomenclature/v1/discount-type/list', { limit: 1000, offset: 0 }, 30000);
+        const all = (j.items || []).filter(i => i && i.id && !i.isDeleted);
+        seen.push(...all.map(i => i.name + (i.activated === false ? ' (oʻchiq)' : '')));
+        x = all.find(i => discMatch(i) && i.activated !== false);
+      } catch (e) { errs.push(short(e.message)); }
+    }
+    if (x) Object.assign(D, { id: x.id, name: x.name || x.id, at: Date.now(), err: '' });
+    // Vaqtinchalik tarmoq xatosi avval topilgan turni oʻchirib yubormasin
+    else if (errs.length && D.id) D.at = Date.now();
+    else Object.assign(D, { id: '', name: '', at: Date.now(), err: [seen.length || !errs.length ? `Mos chegirma turi topilmadi. iiko'da bor: ${seen.join(', ').slice(0, 300) || 'yoʻq'}` : '', ...errs].filter(Boolean).join(' | ') });
     return D.id;
   }
 
