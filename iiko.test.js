@@ -193,3 +193,13 @@ test('customer pickup: no address, cashier is told not to add the delivery fee, 
     assert.match(o.comment, /OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin/);
   } finally { m.restore(); }
 });
+
+test('onlayn toʻlangan buyurtma izohida kassir uchun toʻlov aniq yoziladi', async () => {
+  const m = mockFetch(() => [200, ok]);
+  try {
+    const ik = createIiko({ env: { ...KEYS, IIKO_ORDER_MODE: 'delivery' }, log: silent });
+    await ik.createOrder({ ...order, pay: 'Click', ps: 'paid', addr: 'x'.repeat(600) });
+    const c = m.calls.find(x => x.path === '/api/1/deliveries/create').body.order.comment;
+    assert.match(c, /TO'LANGAN \(Click\): 30000 so'm, yetkazish 5000 so'm shu ichida\. Mijozdan pul olinmaydi/);
+  } finally { m.restore(); }
+});

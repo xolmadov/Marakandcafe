@@ -29,18 +29,20 @@ const seedSlides=[
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
 const hours=require('./hours');
-const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,payOn:0,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
 const DC=require('./discount'),CB=require('./cashback');
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const cleanSettings=s=>{s=s||{};return{
   scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
-  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,payOn:s.payOn&&s.payOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
-const cfgPub=()=>{const c=cfgFull();return{ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,pkOn:c.pkOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
+// Onlayn toʻlov sozlamadan yoqiladi. Oʻchiq paytda uni faqat panelga kirgan admin koʻradi (sinab koʻrish uchun)
+const payMethods=req=>cfgFull().payOn||(req&&authed(req))?PAY.methods:[];
+const cfgPub=req=>{const c=cfgFull();return{pay:payMethods(req),payMin:PAY_MIN,ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,pkOn:c.pkOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
 const UA='MarakandCafe/1.0',OSRM=(E.OSRM_URL||'https://router.project-osrm.org').replace(/\/+$/,''),YGEO=E.YANDEX_GEO_URL||'https://geocode-maps.yandex.ru/1.x/',NOM=(E.NOMINATIM_URL||'https://nominatim.openstreetmap.org').replace(/\/+$/,''),MAXKM=+E.DELIVERY_MAX_KM||60;
 const rad=x=>x*Math.PI/180,hav=(a,b,c,d)=>{const x=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(x))};
@@ -169,13 +171,14 @@ async function sbUpload(name,buf){await sbFetch(`${SB.u}/storage/v1/object/${SB.
 // Tugagan buyurtmalar KEEP kundan keyin oʻchadi; ularning summasi kunlik statistikaga (db.stats) yigʻib qoʻyiladi
 let statsDirty=false;
 function fold(o){
-  if(!o.done||(o.st!==3&&o.st!==4))return;
+  if(!o.done||(o.st!==3&&o.st!==4)||o.ps==='wait')return; // toʻlanmay qolgan buyurtma statistikaga kirmaydi
   const k=dkey(o.done),d=db.stats[k]||(db.stats[k]={n:0,s:0,c:0,it:{}});
   if(o.st===3){d.n++;d.s+=DC.net(o);d.f=(d.f||0)+(o.fee||0);for(const i of o.items){const x=d.it[i.n]||(d.it[i.n]=[0,0]);x[0]+=i.q;x[1]+=i.p*i.q}}else d.c++;
   statsDirty=true;
 }
+const PAY_KEEP=45; // toʻlov tranzaksiyasi bor buyurtmalar: Payme/Click solishtiruvi uchun uzoqroq saqlanadi
 async function purge(){
-  const n=Date.now(),old=db.orders.filter(o=>o.done&&n-o.done>=KEEP*864e5);let any=false;
+  const n=Date.now(),old=db.orders.filter(o=>o.done&&n-o.done>=(o.pt&&o.pt.length?Math.max(KEEP,PAY_KEEP):KEEP)*864e5);let any=false;
   for(const o of old){try{if(SB)await sbDel('order:'+o.id);db.orders=db.orders.filter(x=>x!==o);fold(o);any=true}catch(e){console.error('Eski buyurtmani oʻchirish xatosi:',e.message)}}
   const lim=dkey(n-800*864e5);for(const k of Object.keys(db.stats))if(k<lim){delete db.stats[k];statsDirty=true}
   if(statsDirty){try{if(SB)await sbPut('stats',db.stats);else saveLocal();statsDirty=false}catch(e){console.error('Statistikani saqlash xatosi:',e.message)}}
@@ -189,7 +192,7 @@ function statsRange(from,to){
   const dish=(name,q,s)=>{const x=top.get(name)||{n:name,q:0,s:0};x.q+=q;x.s+=s;top.set(name,x)};
   for(const[k,d]of Object.entries(db.stats))if(days.has(k)){put(k,d.n,d.s,d.c,d.f||0);for(const[name,v]of Object.entries(d.it||{}))dish(name,v[0],v[1])}
   for(const o of db.orders){
-    if(!o.done)continue;const k=dkey(o.done);if(!days.has(k))continue;
+    if(!o.done||o.ps==='wait')continue;const k=dkey(o.done);if(!days.has(k))continue;
     if(o.st===3){put(k,1,DC.net(o),0,o.fee||0);for(const i of o.items)dish(i.n,i.q,i.p*i.q)}else if(o.st===4)put(k,0,0,1);
   }
   const arr=[...days.values()],n=arr.reduce((a,d)=>a+d.n,0),s=arr.reduce((a,d)=>a+d.s,0),c=arr.reduce((a,d)=>a+d.c,0),f=arr.reduce((a,d)=>a+d.f,0);
@@ -232,11 +235,11 @@ const lab=o=>o.pk&&o.st===3?'Olib ketildi':o.st===1?['','Qabul qilindi','Tayyorl
 const emo=o=>o.st===1?['','📝','🍳','🍽'][kst(o)]:SE[o.st];
 const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'});
 const nm=u=>cl([u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||'ID '+u.id,60);
-const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',cook:'🍳 Tayyorlashni boshladi',rdy:'🍽 Tayyor qildi',cl:'🙋 Kuryer',way:'🛵 Yoʻlga chiqdi',dl:'📦 Yetkazdi',cx:'❌ Bekor qildi'};
+const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',cook:'🍳 Tayyorlashni boshladi',rdy:'🍽 Tayyor qildi',cl:'🙋 Kuryer',way:'🛵 Yoʻlga chiqdi',dl:'📦 Yetkazdi',cx:'❌ Bekor qildi',paid:'💳 Toʻlandi',back:'↩️ Pul qaytarildi'};
 // Buyurtma xabari: ma'lumot + kim nima qilgani (tugmalar tepasida)
 function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
-  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n${o.pk?'🏃 <b>OLIB KETISH</b> (1-xonadan oladi, toʻlov ham 1-xonada)':'📍 '+h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
+  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n${o.pk?'🏃 <b>OLIB KETISH</b> (1-xonadan oladi'+(o.ps?'':', toʻlov ham 1-xonada')+')':'📍 '+h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.ps==='paid'?(o.st===4?'\n⚠️ <b>BEKOR QILINDI, LEKIN TOʻLANGAN: mijozga pulni qaytaring</b>':'\n✅ <b>TOʻLANGAN, mijozdan pul olinmaydi</b>'):o.ps==='back'?'\n↩️ <b>Pul mijozga qaytarilgan</b>':'')+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
   if(DC.off(o)&&o.ik&&o.ik.st==='ok'&&!o.ik.dc)t+=`\n⚠️ <b>Chegirma kassaga oʻtmadi:</b> kassir ${DC.off(o).toLocaleString('ru-RU')} soʻmni qoʻlda ayirsin`;
   if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.dv?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||'Доставка'))}</b> (kassada «Доставка» → Неподтв.)`:o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
@@ -282,7 +285,7 @@ const renderChats=o=>queue(o.id,async()=>{
   await saveOrder(o).catch(()=>{});
 });
 const PKM={
-  rdy:(o,ru)=>ru?`Ваш заказ №${o.id} готов. Заберите его в комнате №1 кафе, оплата там же.\n📍 ${h(cfgFull().address)}`:`Buyurtmangiz #${o.id} tayyor. Uni kafening 1-xonasidan olasiz, toʻlov ham 1-xonada.\n📍 ${h(cfgFull().address)}`,
+  rdy:(o,ru)=>ru?`Ваш заказ №${o.id} готов. Заберите его в комнате №1 кафе${o.ps==='paid'?'':', оплата там же'}.\n📍 ${h(cfgFull().address)}`:`Buyurtmangiz #${o.id} tayyor. Uni kafening 1-xonasidan olasiz${o.ps==='paid'?'':', toʻlov ham 1-xonada'}.\n📍 ${h(cfgFull().address)}`,
   dl:(o,ru)=>ru?`Ваш заказ №${o.id} выдан. Приятного аппетита!`:`Buyurtmangiz #${o.id} topshirildi. Yoqimli ishtaha!`};
 const DM={
   acc:o=>`Buyurtmangiz #${o.id} qabul qilindi.`,
@@ -291,7 +294,9 @@ const DM={
   cl:o=>`Kuryer <b>${h(String((o.cr||{}).name||'').split(' ')[0])}</b> buyurtmangizni qabul qildi.`,
   way:o=>`Buyurtmangiz #${o.id} yoʻlda.`+(o.cr?` Kuryer: <b>${h(String(o.cr.name).split(' ')[0])}</b>.`:''),
   dl:o=>`Buyurtmangiz #${o.id} yetkazildi. Yoqimli ishtaha!`,
-  cx:o=>`Buyurtmangiz #${o.id} bekor qilindi.`};
+  paid:o=>`Toʻlov qabul qilindi. Buyurtmangiz #${o.id} kafega yuborildi.`,
+  back:o=>`Buyurtma #${o.id} uchun toʻlov qaytarildi.`,
+  cx:o=>`Buyurtmangiz #${o.id} bekor qilindi.`+(o.ps==='paid'?' Toʻlovni qaytarish boʻyicha kafe siz bilan bogʻlanadi.':'')};
 async function notifyUser(o,k){
   if(!o.uid||!E.BOT_TOKEN||!DM[k])return;
   const ru=customerBot.state(o.uid).lang==='ru';
@@ -299,7 +304,8 @@ async function notifyUser(o,k){
   const x=db.users[o.uid],n=v=>v.toLocaleString('ru-RU');let extra='';
   if(k==='dl'&&o.cbe)extra=ru?`\n\n💰 Кешбэк +${n(o.cbe)} сум. Ваш баланс: <b>${n(CB.balance(x))} сум</b>.`:`\n\n💰 Keshbek +${n(o.cbe)} soʻm. Balansingiz: <b>${n(CB.balance(x))} soʻm</b>.`;
   if(k==='cx'&&o.cbu)extra=ru?`\n\nКешбэк ${n(o.cbu)} сум возвращён на баланс.`:`\n\n${n(o.cbu)} soʻm keshbek balansingizga qaytarildi.`;
-  try{await tgCall('sendMessage',{chat_id:o.uid,text:(o.pk&&PKM[k]?PKM[k](o,ru):ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o))+extra,parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
+  const ruText=k==='paid'?`Оплата получена. Заказ №${o.id} передан в кафе.`:k==='back'?`Оплата заказа №${o.id} возвращена.`:'Ваш заказ №'+o.id+' '+states[k]+'.'+(k==='cx'&&o.ps==='paid'?' Кафе свяжется с вами по возврату оплаты.':'');
+  try{await tgCall('sendMessage',{chat_id:o.uid,text:(o.pk&&PKM[k]?PKM[k](o,ru):ru?ruText:DM[k](o))+extra,parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
   catch(e){/* foydalanuvchi botni ishga tushirmagan boʻlishi mumkin */}
 }
 const KST={acc:1,way:2,dl:3,cx:4};
@@ -308,6 +314,7 @@ function transition(o,k,by){
   const r=by.r,cur=o.st,bad=msg=>({ok:false,msg});
   if(cur===3)return bad('Buyurtma allaqachon yetkazilgan');
   if(cur===4)return bad('Buyurtma bekor qilingan');
+  if(payWaiting(o)&&k!=='cx')return bad('Mijoz hali toʻlamagan');
   if(r==='a'||r==='p'){
     if(k==='acc'){if(cur!==0)return bad('Buyurtma allaqachon qabul qilingan')}
     else if(k==='cx'){if(cur>1)return bad('Yoʻlga chiqqan buyurtmani bekor qilib boʻlmaydi')}
@@ -348,6 +355,7 @@ function panelAction(o,k){
 // Keshbekni hisoblash: yetkazilganda yoziladi, bekor qilinganda ishlatilgani qaytadi (bir marta)
 function cashback(o){
   if(o.st<3||!o.uid)return false;
+  if(o.st===3&&o.ps==='back')return false; // puli qaytarilgan buyurtmadan keshbek yozilmaydi
   const r=CB.settle({cfg:cbCfg(db.users[o.uid]),users:db.users,o});
   for(const x of r.changed)saveUser(x);
   if(r.by&&!r.by.bl&&E.BOT_TOKEN){
@@ -359,8 +367,48 @@ function cashback(o){
 async function after(o,k,saved=false){
   if(cashback(o))saved=false;
   if(!saved)await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
-  await Promise.allSettled([renderChats(o),notifyUser(o,k)]);
+  await Promise.allSettled([renderChats(o),notifyUser(o,k),k==='cx'&&o.ps==='paid'?payAlert(`⚠️ Buyurtma #${o.id} bekor qilindi, lekin mijoz ${fmtN(o.total)} soʻmni ${o.pay} orqali toʻlagan. Pulni ${o.pay} kabinetidan qaytaring.`):null]);
   if(KEEP===0&&o.st>=3)await purge().catch(()=>{});
+}
+// ---- Onlayn toʻlov (Click, Payme) ----
+const {createPayments,waiting:payWaiting,NAMES:PAYN}=require('./payments');
+const PAY_MIN=1000; // bundan kam summa (masalan, hammasi keshbekdan toʻlangan) onlayn toʻlovga chiqarilmaydi
+// Tizim bekor qilgan buyurtma: ishlatilgan keshbek ham balansga qaytadi
+async function sysCancel(o,by){
+  const t=Date.now();o.st=4;o.done=t;(o.log||(o.log=[])).push({k:'cx',t,by,uid:0,r:'s'});cashback(o);
+  await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
+}
+const payAlert=text=>tgOn()?tgCall('sendMessage',{chat_id:CH_A,text}).catch(e=>console.error('Telegram xatosi:',e.message)):null;
+// Buyurtmani admin chatiga va kassaga yuborish: naqd boʻlsa darhol, onlayn boʻlsa toʻlovdan keyin
+async function dispatchOrder(o){
+  try{if(!o.tg){o.tg=await tg(o);await saveOrder(o)}}catch(e){console.error('Buyurtmani yangilash xatosi:',e.message)}
+  if(IK.orders&&!o.ik)await iikoSend(o);
+}
+const PAY=createPayments({env:E,orders:()=>db.orders,save:saveOrder,
+  onPaid:async o=>{const x=o.uid&&db.users[o.uid];if(x){x.n++;saveUser(x)}void notifyUser(o,'paid');await dispatchOrder(o)},
+  onRefund:async o=>{
+    // Yoʻlga chiqmagan buyurtma pul qaytarilganda bekor boʻladi
+    const cancel=o.st<2;
+    if(cancel)await sysCancel(o,'Payme');
+    await payAlert(`↩️ Buyurtma #${o.id}: ${fmtN(o.total)} soʻm ${o.pay} orqali mijozga qaytarildi.`+(cancel?' Buyurtma bekor boʻldi, kassada ham bekor qiling.':''));
+    await Promise.allSettled([renderChats(o),notifyUser(o,'back')]);
+  }});
+const payBack=o=>o.uid&&BOT.un?'https://t.me/'+BOT.un:(WA||SITE||'')+'/';
+const payLinks=o=>payWaiting(o)?PAY.links(o,{back:payBack(o),lang:o.lg}):undefined;
+const payView=o=>({id:o.id,ps:o.ps,st:o.st,total:o.total,pay:o.pay,links:payLinks(o)});
+async function payCancel(o,by){
+  if(!payWaiting(o)||PAY.live(o))return false;
+  await sysCancel(o,by);
+  return true;
+}
+async function payExpire(){for(const o of PAY.expired())await sysCancel(o,'Toʻlov muddati tugadi')}
+// Server toʻlovdan keyin, buyurtma kassaga yetmasdan oʻchib qolgan boʻlsa — davom ettiramiz
+async function payRecover(){
+  for(const o of db.orders)if(o.ps==='paid'&&o.st<2&&(!o.tg&&tgOn()||IK.orders&&(!o.ik||o.ik.st==='wait'))){
+    // Yuborish yarmida uzilgan: kassaga tushgan-tushmagani nomaʼlum, ikki marta yubormaymiz
+    if(o.ik&&o.ik.st==='wait'){o.ik={st:'err',t:Date.now(),err:'Server qayta yondi. Kassada tekshiring, tushmagan boʻlsa qayta yuboring'};await saveOrder(o).catch(()=>{});await renderChats(o)}
+    await dispatchOrder(o);
+  }
 }
 // ---- Buyurtmani iiko kassasiga ("Доставка" zalidagi stolga) yuborish. IIKO_ORDERS=1 boʻlsa ishlaydi ----
 const ikBusy=new Set();
@@ -479,7 +527,7 @@ const customerBot=require('./customer-bot').createCustomerBot({
   }
 });
 function userDelivered(o,back){const x=db.users[o.uid];if(x){x.s=Math.max(0,x.s+(back?-o.total:o.total));saveUser(x)}}
-const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,pk:o.pk||0,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,cbe:o.cbe||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
+const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,pk:o.pk||0,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,cbe:o.cbe||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,...(o.ps?{ps:o.ps,k:o.k,links:payLinks(o)}:{}),kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
 // ---- Xabar yuborish: admin botdagi mijozlarga matn / rasm / video yuboradi ----
 const os=require('os'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BCDIR=path.join(os.tmpdir(),'marakand-bc'),BC_MAX=48*1048576,BCF=new Map(),bc={job:null};
@@ -561,14 +609,17 @@ const sign=x=>crypto.createHmac('sha256',SEC).update(x).digest('hex'),sha=x=>cry
 const authed=req=>{const m=(req.headers.cookie||'').match(/(?:^|; )s=(\d+)\.([a-f0-9]+)/);if(!m||!SEC)return false;const a=Buffer.from(sign(m[1])),b=Buffer.from(m[2]);return a.length===b.length&&crypto.timingSafeEqual(a,b)&&+m[1]>Date.now()};
 const tries=new Map(),ordT=new Map(),postT=new Map(),quoT=new Map();
 setInterval(()=>{const n=Date.now();for(const m of[tries,ordT,postT,quoT])for(const[k,v]of m)if(Array.isArray(v)?!v.some(t=>n-t<6e5):n-v.t>6e5)m.delete(k)},6e5).unref();
+const rawBody=(req,max=2e5)=>new Promise((r,j)=>{const d=[];let n=0;req.on('data',c=>{n+=c.length;if(n>max){req.destroy();j(new Error('big'))}else d.push(c)});req.on('end',()=>r(Buffer.concat(d).toString('utf8')));req.on('error',j)});
 const body=(req,max=2e5)=>new Promise((r,j)=>{let d='';req.on('data',c=>{d+=c;if(d.length>max){req.destroy();j(new Error('big'))}});req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch{j(new Error('json'))}})});
+// Mijoz oʻz buyurtmasining toʻlov holatini faqat maxfiy kalit (o.k) bilan koʻradi
+const payOrder=(id,k)=>{const o=PAY.find(id);return o&&o.k&&typeof k==='string'&&crypto.timingSafeEqual(sha(k),sha(o.k))?o:null};
 const gz=(res,body,h)=>{if(body.length>1024&&/\bgzip\b/.test((res.req&&res.req.headers['accept-encoding'])||'')){h['content-encoding']='gzip';h.vary='accept-encoding';return zlib.gzipSync(body)}return body};
 const send=(res,c,o,hd={})=>{const h={'content-type':'application/json; charset=utf-8','cache-control':'no-store',...hd};const b=gz(res,Buffer.from(JSON.stringify(o)),h);res.writeHead(c,h);res.end(b)};
 const sendFile=(res,f,type,hd={})=>fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end('404')}res.writeHead(200,{'content-type':type,'x-content-type-options':'nosniff',...hd});res.end(d)});
-const page=(res,f,extra={},frame=false)=>fs.readFile(path.join(PUB,f),'utf8',(e,d)=>{
+const page=(res,f,extra={},frame=false,req)=>fs.readFile(path.join(PUB,f),'utf8',(e,d)=>{
   if(e){res.writeHead(404);return res.end('404')}
   const n=crypto.randomBytes(16).toString('base64');
-  if(f==='index.html')d=d.replace('/*SETTINGS*/','Object.assign(CFG,'+JSON.stringify(cfgPub()).replace(/</g,'\\u003c')+');');
+  if(f==='index.html')d=d.replace('/*SETTINGS*/','Object.assign(CFG,'+JSON.stringify(cfgPub(req)).replace(/</g,'\\u003c')+');');
   const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache',...(frame?{}:{'x-frame-options':'DENY'}),'content-security-policy':CSP(n,frame),...extra};
   const b=gz(res,Buffer.from(d.replace(/<script>/g,'<script nonce="'+n+'">')),h);res.writeHead(200,h);res.end(b);
 });
@@ -581,13 +632,14 @@ const server=http.createServer(async(req,res)=>{try{
   if(M==='GET'){
     if(u==='/store-language.js')return sendFile(res,path.join(PUB,'store-language.js'),'text/javascript; charset=utf-8',{'cache-control':'no-cache'});
     if(u==='/healthz')return send(res,200,{ok:1,db:SB?'supabase':'local',revision:E.RENDER_GIT_COMMIT?.slice(0,8)});
-    if(u==='/')return page(res,'index.html',{},true);
+    if(u==='/')return page(res,'index.html',{},true,req);
     if(u===AP)return page(res,'admin.html',{'x-robots-tag':'noindex, nofollow','cache-control':'no-store','referrer-policy':'same-origin'});
     if(u==='/logo.png'||u==='/favicon.png')return sendFile(res,path.join(PUB,u),'image/png',{'cache-control':'public, max-age=86400'});
     let m;
     if(m=u.match(/^\/photos\/([\w-]+\.jpg)$/))return sendFile(res,path.join(PUB,'photos',m[1]),'image/jpeg',{'cache-control':'public, max-age=604800'});
     if(!SB&&(m=u.match(/^\/img\/([\w-]+\.jpg)$/)))return sendFile(res,path.join(UP,m[1]),'image/jpeg',{'cache-control':'public, max-age=2592000'});
-    if(u==='/api/cfg')return send(res,200,cfgPub());
+    if(u==='/api/cfg')return send(res,200,cfgPub(req));
+    if(u==='/api/pay/status'){const q=new URL(req.url,'http://x').searchParams,o=payOrder(q.get('id'),q.get('k'));return o?send(res,200,payView(o)):send(res,404,{error:'Buyurtma topilmadi'})}
     if(u==='/api/menu')return send(res,200,menuSrc().filter(x=>x.a).map(pubItem));
     if(u==='/api/cats')return send(res,200,catsSrc());
     if(u==='/api/slides')return send(res,200,db.slides.filter(x=>x.a));
@@ -616,7 +668,7 @@ const server=http.createServer(async(req,res)=>{try{
         .sort((a,b)=>Number(!!b.unread)-Number(!!a.unread)||Math.max(b.last,b.t1)-Math.max(a.last,a.t1));
       return send(res,200,{total:users.length,users});
     }
-    if(u==='/api/admin/data')return authed(req)?send(res,200,{unread:Object.keys(db.inboxes).reduce((total,id)=>total+customerBot.summary(id).unread,0),menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,cb:CB.totals(db.users),tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
+    if(u==='/api/admin/data')return authed(req)?send(res,200,{unread:Object.keys(db.inboxes).reduce((total,id)=>total+customerBot.summary(id).unread,0),menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,cb:CB.totals(db.users),tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},pay:{...PAY.on,url:WA||SITE||''},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
@@ -641,6 +693,13 @@ const server=http.createServer(async(req,res)=>{try{
     let up;try{up=await body(req,1e6)}catch{return send(res,400,{error:'Xato soʻrov'})}
     await onUpdate(up);return send(res,200,{ok:1});
   }
+  // Click va Payme serverlaridan keladigan soʻrovlar (imzo / kalit payments.js da tekshiriladi)
+  if(u==='/api/pay/click'||u==='/api/pay/payme'){
+    let t;try{t=await rawBody(req)}catch{return send(res,413,{error:'Soʻrov juda katta'})}
+    if(u==='/api/pay/payme')return send(res,200,await PAY.payme(t,req.headers.authorization));
+    let f={};try{f=/json/i.test(req.headers['content-type']||'')?JSON.parse(t)||{}:Object.fromEntries(new URLSearchParams(t))}catch{}
+    return send(res,200,await PAY.click(f));
+  }
   const og=req.headers.origin;if(og){try{if(new URL(og).host!==req.headers.host)return send(res,403,{error:'Ruxsat yoʻq'})}catch{return send(res,403,{error:'Ruxsat yoʻq'})}}
   if(u==='/api/admin/bc/file'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});return bcUpload(req,res)}
   if(!/^application\/json/i.test(req.headers['content-type']||''))return send(res,415,{error:'Notoʻgʻri soʻrov turi'});
@@ -653,7 +712,14 @@ const server=http.createServer(async(req,res)=>{try{
     if(u==='/api/rev'){const p=ptOf(b);if(!p)return send(res,400,{error:'Koordinata notoʻgʻri'});return send(res,200,{addr:await Promise.race([revgeo(p.lat,p.lng,cfgFull()).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),9000))])})}
     try{return send(res,200,await quote(b))}catch(e){return send(res,400,{error:e.message})}
   }
+  if(u==='/api/pay/cancel'){
+    const o=payOrder(b.id,b.k);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});
+    if(payWaiting(o)&&!await payCancel(o,'Mijoz'))return send(res,409,{error:'Toʻlov jarayonda. Bir necha daqiqadan keyin urinib koʻring'});
+    return send(res,200,payView(o));
+  }
   if(u==='/api/order'){
+    const online=b.pay==='click'||b.pay==='payme'?b.pay:'';
+    if(online&&!payMethods(req).includes(online))return send(res,409,{error:'Bu toʻlov turi hozir ishlamayapti. Boshqasini tanlang'});
     const rejectClosed=()=>{
       const ordering=hours.availability(cfgFull());
       if(!ordering.closed)return false;
@@ -686,13 +752,20 @@ const server=http.createServer(async(req,res)=>{try{
     const want=Math.max(0,Math.floor(+b.cbu)||0),cbu=want?(tu&&CB.enabled(cf,db.users[tu.id])?CB.usable(db.users[tu.id],sub-disc):0):0;
     if(want!==cbu&&want)return send(res,409,{error:'Keshbek balansi oʻzgargan. Yangi summani tekshirib, qayta bosing.',nocb:1});
     if(+b.dp>0&&!dp)return send(res,409,{error:'Birinchi buyurtma chegirmasi bu raqamga qoʻllanmaydi. Yangi summani tekshirib, qayta bosing.',nofirst:1});
-    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:sub-disc-cbu+fee,...(pk?{pk}:{}),st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
+    const all=sub-disc-cbu+fee;
+    if(online&&all<PAY_MIN)return send(res,409,{error:'Bu summa uchun onlayn toʻlov ishlamaydi. Naqd toʻlovni tanlang'});
+    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:online?PAYN[online]:'Naqd',...(online?{ps:'wait',k:crypto.randomBytes(16).toString('hex'),lg:b.lang==='ru'?'ru':'uz'}:{}),items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:all,...(pk?{pk}:{}),st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
     L.push(now);ordT.set(ip,L);db.orders.push(o);
-    if(tu){const x=touchUser(tu,true);x.n++;CB.spend(x,o);x.ph=phone;if(!pk)x.ad=addr;x.t1=now;saveUser(x)}
+    if(tu){const x=touchUser(tu,true);if(!online)x.n++;CB.spend(x,o);x.ph=phone;if(!pk)x.ad=addr;x.t1=now;saveUser(x)}
     if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
+    if(online){
+      // Saqlanmagan buyurtma uchun pul olib boʻlmaydi
+      try{await saveOrder(o)}catch(e){o.st=4;cashback(o);db.orders=db.orders.filter(x=>x!==o);return fail(res,e)}
+      return send(res,200,{...payView(o),k:o.k,sub:o.sub,fee:o.fee,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,km:o.km});
+    }
     await saveOrder(o).catch(e=>console.error('Buyurtmani saqlash xatosi:',e.message));
     send(res,200,{id:o.id,total:o.total,sub:o.sub,fee:o.fee,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,km:o.km});
-    tg(o).then(ok=>{o.tg=ok;return saveOrder(o)}).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message)).then(()=>{if(IK.orders)return iikoSend(o)});
+    void dispatchOrder(o);
     return;
   }
   if(u==='/api/login'){
@@ -813,6 +886,8 @@ async function boot(){
   if(/^https:\/\//.test(E.RENDER_EXTERNAL_URL||''))setInterval(()=>fetch(E.RENDER_EXTERNAL_URL.replace(/\/+$/,'')+'/healthz',{signal:AbortSignal.timeout(15000)}).catch(()=>{}),10*6e4).unref();
   // Supabase bepul loyihasi 1 hafta harakatsiz qolsa pauza boʻladi: kuniga ikki marta yengil soʻrov yuboramiz
   if(SB)setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()},1).catch(()=>{}),12*36e5).unref();
+  await payExpire();setInterval(()=>payExpire().catch(e=>console.error('Toʻlov muddati:',e.message)),6e4).unref();
+  void payRecover().catch(e=>console.error('Toʻlangan buyurtmani davom ettirish xatosi:',e.message));
   IK.start().catch(e=>console.error('iiko ishga tushmadi:',e.message));
   server.listen(PORT,()=>{console.log('Marakand: http://localhost:'+PORT,'| admin:',AP,'| maʼlumot:',SB?'Supabase':'mahalliy fayl');if(!PASS)console.warn('DIQQAT: ADMIN_PASSWORD berilmagan, admin kirish ishlamaydi');else if(PASS.length<10)console.warn('DIQQAT: ADMIN_PASSWORD juda qisqa (kamida 10 belgi boʻlsin)');if(IK.on)console.log('iiko: yoqilgan (menyu va stop-list iiko dan olinadi)');else console.warn('Eslatma: IIKO_* berilmagan, menyu admin paneldagi maʼlumotdan olinadi');if(!E.SECRET)console.warn('DIQQAT: SECRET berilmagan. Server qayta yonganda admin qayta kirishi kerak boʻladi');if(!tgOn())console.warn('Eslatma: BOT_TOKEN/CHAT_ID yoʻq, buyurtmalar Telegramga yuborilmaydi');else{if(!CH_C)console.warn('Eslatma: COURIER_CHAT_ID yoʻq, kuryerlar chati ishlatilmaydi');if(!WA)console.warn('Eslatma: PUBLIC_URL (https) yoʻq: bot polling rejimida ishlaydi va Mini App tugmasi oʻrnatilmaydi. Mahalliy sinov uchun alohida test bot tokenidan foydalaning, chunki polling ishlayotgan serverning webhookini oʻchiradi')}tgStart()});
 }

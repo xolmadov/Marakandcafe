@@ -2,6 +2,7 @@
 // iiko Cloud API integratsiyasi: menyu (kategoriya, taom, narx) va stop-listni iiko'dan oladi va keshlaydi.
 // Maxfiy kalitlar FAQAT environment o'zgaruvchilaridan o'qiladi (IIKO_APP_ID, IIKO_CLIENT_SECRET, IIKO_API_KEY).
 // Buyurtma iiko kassasiga faqat IIKO_ORDERS=1 boʻlsa yuboriladi ("Доставка" zalidagi stolga).
+const { payText } = require('./payments');
 module.exports = function createIiko({ env: E, persist, log = console }) {
   const BASE = (E.IIKO_BASE_URL || 'https://api-ru.iiko.services').replace(/\/+$/, '');
   const APP_ID = (E.IIKO_APP_ID || '').trim();
@@ -317,7 +318,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       t = { tg: await terminalGroup(), name: 'stolsiz', tables: [] };
     }
     const tbl = table ? { tableIds: [table.id] } : {};
-    const info = [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.disc > 0 && `CHEGIRMA ${o.dp}%: ${o.disc} soʻmni qoʻlda ayiring`, o.cbu > 0 && `KESHBEK: ${o.cbu} soʻmni qoʻlda ayiring`, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ').slice(0, 480);
+    const info = [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.disc > 0 && `CHEGIRMA ${o.dp}%: ${o.disc} soʻmni qoʻlda ayiring`, o.cbu > 0 && `KESHBEK: ${o.cbu} soʻmni qoʻlda ayiring`, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', o.ps === 'paid' ? payText(o) : `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ').slice(0, 480);
     const items = (o.items || []).filter(i => i.id && i.q > 0).map((i, k) => ({
       type: 'Product', productId: String(i.id), amount: +i.q, price: +i.p,
       ...(i.sz ? { productSizeId: i.sz } : {}),
@@ -401,7 +402,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   const printable = s => String(s == null ? '' : s).replace(/[\u02BB\u02BC\u2018\u2019\u0060\u00B4]/g, "'");
   // Yetkazish haqi va jami summa izohga yozilmaydi: yetkazish xizmatini kassir buyurtmaga qoʻlda qoʻshadi,
   // jami summa esa iiko'da "Итого к оплате" da koʻrinadi.
-  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.pk && "OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin", o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
+  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.pk && "OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin", o.ps === 'paid' && payText(o), o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, o.ps !== 'paid' && payText(o)].filter(Boolean).join(' | '));
   async function createDeliveryOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
     const org = await ensureOrg();

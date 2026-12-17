@@ -67,7 +67,7 @@ h2.t{font-size:26px;margin:4px 0 16px;text-align:left}
 .sec2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--y);margin:20px 0 4px;font-weight:700}
 label{font-size:12px;color:var(--mut);display:block;margin-top:12px;font-weight:600}
 input.f,textarea{width:100%;padding:13px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--n);font:inherit;color:#fff;margin-top:5px}input.f:focus,textarea:focus{outline:0;border-color:var(--y);box-shadow:0 0 0 3px #d6a84f22}
-.pay{margin-top:16px;display:flex;gap:12px;align-items:center;border:1px dashed #d6a84f88;border-radius:16px;padding:13px 14px;background:#d6a84f0d}.pay svg{width:34px;height:34px;color:var(--y);flex:none}.pay b{display:block;color:#fff;font-size:14px}.pay small{color:var(--mut);font-size:12px}
+.pm{display:grid;gap:8px}.pm button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border:1px solid #d6a84f40;border-radius:16px;background:#d6a84f08;color:var(--cr);font:inherit;min-height:56px}.pm button.on{border-color:var(--y);background:#d6a84f1c}.pm i{width:20px;height:20px;border-radius:50%;border:2px solid #d6a84f88;flex:none}.pm .on i{border:6px solid var(--y)}.pm b{display:block;color:#fff}.pm small{display:block;color:var(--mut);margin-top:2px}.plk{display:block;text-align:center;text-decoration:none}.plk.alt{background:none;border:1px solid #d6a84f88;color:var(--y);box-shadow:none}.pcx{display:block;margin:16px auto 0;padding:10px 16px;background:none;border:0;color:var(--mut);font:inherit;text-decoration:underline}.pay{margin-top:16px;display:flex;gap:12px;align-items:center;border:1px dashed #d6a84f88;border-radius:16px;padding:13px 14px;background:#d6a84f0d}.pay svg{width:34px;height:34px;color:var(--y);flex:none}.pay b{display:block;color:#fff;font-size:14px}.pay small{color:var(--mut);font-size:12px}
 .go{width:100%;margin-top:16px;padding:16px;border-radius:99px;background:var(--y);color:var(--n);font-weight:800;font-size:16px;transition:.2s;box-shadow:0 10px 30px #d6a84f40}.go:hover{background:var(--yl)}.go:disabled{opacity:.6}
 .er{color:var(--r);font-size:13px;min-height:18px;margin-top:8px}
 .ok{text-align:center;padding:10px 0}.ok .ch{width:84px;height:84px;margin:6px auto 14px;border-radius:50%;background:var(--y);color:var(--n);display:grid;place-items:center;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}.ok .ch svg{width:44px;height:44px}
@@ -425,7 +425,7 @@ body{padding-bottom:var(--dockh)}
 <div class="ade" id="ade"><input id="fe" placeholder="Kirish yoʻlagi" maxlength="12" autocomplete="off"><input id="ff" placeholder="Qavat" inputmode="numeric" maxlength="4" autocomplete="off"><input id="fk" placeholder="Xona" maxlength="8" autocomplete="off"></div>
 <div class="dq" id="dq" hidden></div>
 <label>Izoh (ixtiyoriy)</label><textarea id="fc" rows="2" placeholder="Masalan: achchiq boʻlmasin"></textarea><input class="hp" id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<div class="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><div><b>Toʻlov: naqd pul</b><small id="paysm">Taomni olganingizda kuryerga toʻlaysiz</small></div></div>
+<div id="pmw" hidden><label>Toʻlov usuli</label><div class="pm" id="pm" role="radiogroup" aria-label="Toʻlov usuli"></div></div><div class="pay" id="payc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><div><b>Toʻlov: naqd pul</b><small id="paysm">Taomni olganingizda kuryerga toʻlaysiz</small></div></div>
 <label class="cbk" id="cbk" translate="no" hidden><input type="checkbox" id="cbi"><span><b id="cbt"></b><small id="cbs"></small></span></label>
 <div class="er" id="er"></div><div class="sm" id="sm"><div><span>Taomlar</span><b id="smf"></b></div><div id="smx" hidden><span id="smxl"></span><b id="smxv"></b></div><div id="smc" translate="no" hidden><span id="smcl"></span><b id="smcv"></b></div><div id="smd" hidden><span id="smdl">Yetkazish</span><b id="smdv"></b></div></div></div></div><div class="pft"><div class="pt"><b id="tot"></b><span id="totl">Jami</span></div><button class="go" id="go">Buyurtma berish</button></div></div>
 <div class="pg" id="pgd" hidden><div class="phd"><i></i><b>Buyurtma</b><button data-back aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pgb"><div class="ok" id="ok"></div></div></div>
@@ -441,7 +441,7 @@ const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString('ru-RU')+' soʻm';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I={star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bike:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',cart:'<path d="M3 4h2l2.4 11h10.2L20 8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
-$('stt').innerHTML=`<div><b>${esc(CFG.rating.split(' ')[0])}</b><span>YANDEX REYTINGI</span></div><div><b>Naqd</b><span>TOʻLOV USULI</span></div><div><b>${esc(CFG.hours.replace(/ /g,''))}</b><span>ISH VAQTI</span></div>`;
+$('stt').innerHTML=`<div><b>${esc(CFG.rating.split(' ')[0])}</b><span>YANDEX REYTINGI</span></div><div><b id="stp">Naqd</b><span>TOʻLOV USULI</span></div><div><b>${esc(CFG.hours.replace(/ /g,''))}</b><span>ISH VAQTI</span></div>`;
 $('hrs').textContent=CFG.hours;
 const tdig=CFG.phone.replace(/[^\d+]/g,''),tel=tdig.replace(/^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')||CFG.phone;
 $('ctc').innerHTML=`<p>${esc(CFG.address)}</p>`+(CFG.phone?`<a href="tel:${esc(tdig)}">${esc(tel)}</a>`:'')+(CFG.telegram?`<a href="${esc(CFG.telegram)}" target="_blank" rel="noopener">Telegram</a>`:'')+(CFG.instagram?`<a href="${esc(CFG.instagram)}" target="_blank" rel="noopener">Instagram</a>`:'')+`<a href="${esc(CFG.map)}" target="_blank" rel="noopener">Xaritada koʻrish</a>`;
@@ -543,8 +543,21 @@ function drawOrdering(){
     }
   }
   $('cnext').textContent=state.closed?'Qabul yopiq':'Davom etish';
-  $('go').textContent=state.closed?'Qabul yopiq':'Buyurtma berish';
+  $('go').textContent=state.closed?'Qabul yopiq':payBy()?'Toʻlovga oʻtish':'Buyurtma berish';
 }
+/* ---- toʻlov usuli: naqd yoki onlayn (Click, Payme). Roʻyxatni server beradi ---- */
+const PN={click:'Click',payme:'Payme'};
+let payM='';
+// Yetkazish narxisiz ham eng kam summadan oz boʻlsa (masalan, hammasi keshbekdan), faqat naqd
+const payList=()=>tot()-firstOff()-cbOff()+(CFG.delOn&&!pkOn()&&Q.ok?Q.fee:0)>=(CFG.payMin||0)?(CFG.pay||[]).filter(k=>PN[k]):[];
+const payBy=()=>payList().includes(payM)?payM:'';
+function drawPay(){
+  const l=payList(),cur=payBy(),pk=pkOn(),ru=isRu(),any=(CFG.pay||[]).length;
+  $('pmw').hidden=!l.length;$('payc').hidden=!!l.length;$('stp').textContent=any?'Naqd / karta':'Naqd';
+  const key=[l.join(),cur,pk,ru].join('|');if($('pm').dataset.k===key)return;$('pm').dataset.k=key;
+  $('pm').innerHTML=l.length?[['','Naqd pul',pk?(ru?'Оплата в комнате №1 при получении':'Taomni olganda 1-xonada toʻlaysiz'):'Taomni olganingizda kuryerga toʻlaysiz'],...l.map(k=>[k,PN[k],'Buyurtma toʻlovdan keyin kafega yuboriladi'])].map(([k,n,t])=>`<button type="button" role="radio" aria-checked="${k===cur}" class="${k===cur?'on':''}" data-pm="${k}"><i></i><span><b>${n}</b><small>${t}</small></span></button>`).join(''):'';
+}
+$('pm').addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b||submitting)return;e.stopPropagation();payM=b.dataset.pm;drawOrdering();drawPay()});
 // Birinchi buyurtma chegirmasi: foizni server aytadi (/api/my), yakuniy hisob ham serverda
 const firstPct=()=>(MY&&MY.me.first)||0,firstOff=()=>Math.round(tot()*firstPct()/100);
 // Keshbek: balansni server aytadi. Ishlatiladigan summa 100 soʻmga karrali, taomlar summasidan oshmaydi (server qayta tekshiradi)
@@ -578,7 +591,7 @@ function drawBar(){
 $('cbbar').onclick=()=>openAx('profile');
 $('cbi').onchange=()=>{useCb=$('cbi').checked;drawCk()};
 function drawCart(){
-  drawOrdering();
+  drawOrdering();drawPay();
   const n=cnt(),sb=tot(),dk=$('dock');
   $('cn').textContent=n;$('ct').textContent=fmt(sb);
   dk.hidden=!n;$('dct').textContent=fmt(sb);const mn=CFG.minOn&&CFG.minSum>0?CFG.minSum:0,low=n>0&&mn>0&&sb<mn;
@@ -680,7 +693,7 @@ function drawCk(){
   drawAddr();drawPk();
   const sb=tot(),on=!!CFG.delOn&&!pkOn(),ok=on&&Q.ok,fee=ok?Q.fee:0,dp=firstPct(),off=firstOff();
   $('smx').hidden=!dp;if(dp){$('smxl').textContent=`Chegirma ${dp}%`;$('smxv').textContent='−'+fmt(off)}
-  drawCb();
+  drawCb();drawOrdering();drawPay();
   $('tot').textContent=fmt(sb-off-cbOff()+fee);$('totl').textContent=on&&!ok?'Yetkazishsiz':'Jami';$('go').disabled=submitting||!!CFG.ordering?.closed||(on&&!!Q.busy);
   $('smf').textContent=fmt(sb);
   $('smd').hidden=!on||(!ok&&!Q.busy);
@@ -861,9 +874,50 @@ $('shb').addEventListener('click',e=>{
 });
 $('adr').onclick=openAddr;$('mpx').onclick=()=>{stopLoc();$('mp').hidden=true};$('locb').onclick=()=>MX&&locate();
 $('mpok').onclick=()=>{const n=MX&&MX.center();if(!cur||!n||cur.lat!==n.lat||cur.lng!==n.lng)return;stopLoc();pick={lat:cur.lat,lng:cur.lng};padr=cur.addr||'';saveAddr({lat:pick.lat,lng:pick.lng,t:padr});$('mp').hidden=true;drawAddr();quoteSoon(0)};
+/* ---- onlayn toʻlovni kutish sahifasi ---- */
+// Toʻlov ilovasidan qaytganda holatni bilish uchun buyurtma raqami va kaliti shu qurilmada saqlanadi
+const PW={get(){try{return JSON.parse(localStorage.getItem('mk_pay')||'null')}catch(e){return PW.v}},set(v){PW.v=v;try{v?localStorage.setItem('mk_pay',JSON.stringify(v)):localStorage.removeItem('mk_pay')}catch(e){}},v:null};
+let pwT=0,pwOn=0;
+const payLinks=(l,first)=>Object.keys(l||{}).filter(k=>PN[k]).sort((a,b)=>(b===first)-(a===first)).map((k,i)=>`<a class="go plk${i?' alt':''}" href="${esc(l[k])}" target="_blank" rel="noopener" data-pay>${PN[k]} orqali toʻlash</a>`).join('');
+function openPay(url){if(TW&&TW.openLink&&INIT)TW.openLink(url);else if(inTG)window.open(url,'_blank');else location.href=url}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-pay]');if(a){e.preventDefault();openPay(a.href)}});
+function payPage(p){
+  pwOn=p.id;
+  $('ok').innerHTML=`<h2>Toʻlov kutilmoqda</h2><div class="no">№ ${p.id}</div><div class="rc"><div class="r tt"><span>Jami</span><span>${fmt(p.total)}</span></div></div><p>Toʻlov oʻtgach, buyurtma darhol kafega yuboriladi. 30 daqiqada toʻlanmasa, bekor boʻladi.</p>${payLinks(p.links,p.by)}<div class="er" id="pwe"></div><button type="button" class="pcx" id="pwc">Buyurtmani bekor qilish</button>`;
+  openPage('pgd',true);$('pwc').onclick=payStop;
+}
+async function payStop(){
+  const p=PW.get();if(!p)return;const b=$('pwc');b.disabled=true;
+  try{
+    const r=await fetch('/api/pay/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:p.id,k:p.k})}),d=await r.json();
+    if(!r.ok)throw new Error(d.error||'Xatolik');payGot(p,d);
+  }catch(e){if($('pwe'))$('pwe').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';b.disabled=false}
+}
+// Holat oʻzgargan boʻlsa sahifani yangilaydi
+function payGot(p,d){
+  const shown=pwOn===p.id&&pages.includes('pgd');
+  if(d.ps==='wait'&&d.st===0)return false;
+  PW.set(null);clearTimeout(pwT);pwOn=0;
+  if(d.ps==='paid'&&d.st!==4){cart={};keep();refresh_all();drawCart();closeAll();hap();done({...p.snap,total:d.total,paid:d.pay},p.id)}
+  else if(shown){$('ok').innerHTML=`<h2>${d.ps==='back'?'Toʻlov qaytarildi':'Buyurtma bekor qilindi'}</h2><div class="no">№ ${p.id}</div><button class="go" id="again">Menyuga qaytish</button>`}
+  if(INIT||keyboardLaunch)loadMy();
+  return true;
+}
+async function payPoll(){
+  clearTimeout(pwT);const p=PW.get();if(!p||document.hidden)return;
+  try{
+    const r=await fetch(`/api/pay/status?id=${+p.id}&k=${encodeURIComponent(p.k)}`,{cache:'no-store'});
+    if(r.status===404){PW.set(null);return}
+    if(r.ok&&payGot(p,await r.json()))return;
+  }catch(e){}
+  pwT=setTimeout(payPoll,pwOn&&pages.includes('pgd')?3000:10000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)payPoll()});
+addEventListener('pageshow',e=>{if(e.persisted)payPoll()});
 function done(o,id){
+  pwOn=0;
   $('ok').innerHTML=`<div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Buyurtmangiz qabul qilindi</h2><div class="no">№ ${id}</div>
-<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>${o.pk?(isRu()?'Наличными, в комнате №1':'Naqd pul, 1-xonada'):'Naqd pul, kuryerga'}</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
+<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>${o.paid?esc(o.paid)+' ✓':o.pk?(isRu()?'Наличными, в комнате №1':'Naqd pul, 1-xonada'):'Naqd pul, kuryerga'}</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
 ${(INIT||keyboardLaunch)?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
   openPage('pgd',true);
 }
@@ -872,7 +926,7 @@ $('go').onclick=async()=>{
   const pk=pkOn();if(!pick&&!pk){$('er').textContent='Yetkazish manzilini xaritadan tanlang';const ad=$('adr');ad.scrollIntoView({block:'center',behavior:'smooth'});ad.classList.add('shk');setTimeout(()=>ad.classList.remove('shk'),600);return}
   const ex=[['fe','kirish'],['ff','qavat'],['fk','xona']].map(([i,t])=>$(i).value.trim()&&$(i).value.trim()+'-'+t).filter(Boolean).join(', '),adr=pk?(isRu()?'Самовывоз':'Olib ketish')+' · '+CFG.address:[(padr||'Xaritada belgilangan nuqta').slice(0,170),ex].filter(Boolean).join(', ');
   submitting=true;b.disabled=true;
-  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',dp:firstPct(),cbu:cbOff(),...(pk?{pk:1}:{}),lat:!pk&&pick?pick.lat:null,lng:!pk&&pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
+  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:payBy()||'Naqd',lang:storeLanguage,dp:firstPct(),cbu:cbOff(),...(pk?{pk:1}:{}),lat:!pk&&pick?pick.lat:null,lng:!pk&&pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
   const snap={pk,phone:o.phone.trim(),addr:o.addr.trim(),total:tot(),items:ids().map(i=>({n:by(i).n,q:cart[i],p:by(i).p}))};
   try{
     const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json',...tgH()},body:JSON.stringify(o)});
@@ -881,6 +935,14 @@ $('go').onclick=async()=>{
     if(d.nofirst&&MY){MY.me.first=0;drawCart()}
     if(d.nocb){useCb=false;drawCk();loadMy()}
     if(!r.ok)throw new Error(d.error||'Xatolik');
+    if(d.ps==='wait'){
+      // Savat toʻlov oʻtgandan keyin tozalanadi: mijoz bekor qilsa, qaytadan termaydi
+      Object.assign(snap,{total:d.total,disc:d.disc||0,dp:d.dp||0,cbu:d.cbu||0,fee:d.fee||0,km:d.km||0});
+      const p={id:d.id,k:d.k,total:d.total,by:o.pay,snap,links:d.links};
+      PW.set(p);if(!pk)saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});
+      if(MY&&MY.me.cb)MY.me.cb.b-=d.cbu||0;useCb=false;
+      closeAll();payPage(p);pwT=setTimeout(payPoll,3000);openPay(d.links[o.pay]);if(INIT||keyboardLaunch)loadMy();return;
+    }
     if(MY){MY.me.first=0;if(MY.me.cb)MY.me.cb.b-=d.cbu||0}useCb=false;
     Object.assign(snap,{total:d.total,disc:d.disc||0,dp:d.dp||0,cbu:d.cbu||0,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();if(!pk)saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT||keyboardLaunch){hap();loadMy()}
   }catch(e){reloadMenu();$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
@@ -897,10 +959,11 @@ const tgH=()=>INIT?{'x-tg-init':INIT}:keyboardLaunch?{'x-tg-launch':keyboardLaun
 const hm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}):'';
 const dmy=t=>new Date(t).toLocaleDateString('ru-RU',{timeZone:'Asia/Tashkent',day:'2-digit',month:'2-digit'});
 const SLB=['Yuborildi','Tayyorlash','Yoʻlda','Yetkazildi'];
-const lbl=o=>o.pk&&o.st===3?'Olib ketildi':o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][o.kp||1]:['Yuborildi','','Yoʻlda','Yetkazildi','Bekor qilindi'][o.st];
+const unpaid=o=>o.ps==='wait'&&o.st===0;
+const lbl=o=>unpaid(o)?'Toʻlov kutilmoqda':o.pk&&o.st===3?'Olib ketildi':o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][o.kp||1]:['Yuborildi','','Yoʻlda','Yetkazildi','Bekor qilindi'][o.st];
 const hap=t=>{try{TW.HapticFeedback.notificationOccurred(t||'success')}catch(e){}};
 const tgUserInfo=()=>(TW&&TW.initDataUnsafe&&TW.initDataUnsafe.user)||{};
-const note=o=>o.pk&&o.st===1&&o.kp===3?(isRu()?'Заказ готов. Заберите его в комнате №1 кафе.':'Taom tayyor. Kafening 1-xonasidan olib ketishingiz mumkin.'):['Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
+const note=o=>o.pk&&o.st===1&&o.kp===3?(isRu()?'Заказ готов. Заберите его в комнате №1 кафе.':'Taom tayyor. Kafening 1-xonasidan olib ketishingiz mumkin.'):[unpaid(o)?'Toʻlov oʻtgach, buyurtma kafega yuboriladi.':'Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
   ['','Buyurtmangiz qabul qilindi. Tez orada tayyorlashni boshlaymiz.','Taomingiz tayyorlanmoqda.',o.cr?`Taom tayyor. Kuryer ${o.cr} olib chiqadi.`:'Taom tayyor. Kuryer yoʻlga chiqishi kutilmoqda.'][o.kp||1],
   o.cr?`${o.cr} buyurtmangizni olib yoʻlda. Tez orada eshigingizda!`:'Buyurtmangiz yoʻlda. Tez orada eshigingizda!',
   'Yetkazildi. Yoqimli ishtaha!','Buyurtma bekor qilindi.'][o.st];
@@ -944,13 +1007,13 @@ function renderAx(){
       <button class="profileLink" id="profileOrders"><span>${orders}</span><span>${me.n} <i aria-hidden="true">›</i></span></button></div>`;
     return;
   }
-  const status=o=>ru?(o.pk&&o.st===3?'Выдан':o.st===1?['','Принят','Готовится','Готов'][o.kp||1]:['Отправлен','','В пути','Доставлен','Отменён'][o.st]):lbl(o);
+  const status=o=>ru?(unpaid(o)?'Ожидает оплаты':o.pk&&o.st===3?'Выдан':o.st===1?['','Принят','Готовится','Готов'][o.kp||1]:['Отправлен','','В пути','Доставлен','Отменён'][o.st]):lbl(o);
   function order(o){
     const active=o.st<3;
     return `<article class="receipt"><div class="receiptHead"><div><b>№ ${o.id}</b><small>${dmy(o.t)} · ${hm(o.t)}</small></div><span class="orderState ${active?'current':''}">${esc(status(o))}</span></div>
-      ${active?stepper(o):''}<div class="receiptItems">${o.items.map(i=>`<div><span>${esc(storeText(i.n))}</span><small>× ${i.q}</small></div>`).join('')}</div>
+      ${active&&!unpaid(o)?stepper(o):''}<div class="receiptItems">${o.items.map(i=>`<div><span>${esc(storeText(i.n))}</span><small>× ${i.q}</small></div>`).join('')}</div>
       ${o.addr?row(ru?'Адрес':'Manzil',o.addr):''}${o.disc?row((ru?'Скидка ':'Chegirma ')+o.dp+'%','−'+money(o.disc)):''}${o.cbu?row(ru?'Списан кешбэк':'Ishlatilgan keshbek','−'+money(o.cbu)):''}${o.cbe?row(ru?'Начислен кешбэк':'Yigʻilgan keshbek','+'+money(o.cbe)):''}${o.fee?row(ru?'Доставка':'Yetkazish',money(o.fee)):''}
-      <div class="receiptTotal"><span>${ru?'Итого':'Jami'}</span><strong>${money(o.total)}</strong></div></article>`;
+      <div class="receiptTotal"><span>${ru?'Итого':'Jami'}</span><strong>${money(o.total)}</strong></div>${o.ps&&!unpaid(o)&&o.ps!=='wait'?row(ru?'Оплата':'Toʻlov',o.pay+' · '+(o.ps==='back'?(ru?'возвращено':'qaytarilgan'):(ru?'оплачено':'toʻlangan'))):''}${unpaid(o)?payLinks(o.links,o.pay.toLowerCase()):''}</article>`;
   }
   $('axb').innerHTML=MY.orders.length?MY.orders.map(order).join(''):`<div class="profileEmpty"><h2>${ru?'Пока нет заказов':'Hozircha buyurtma yoʻq'}</h2><button class="profileLink" id="profileMenu">${ru?'Открыть меню':'Menyuni ochish'} <i>›</i></button></div>`;
 }
@@ -1019,6 +1082,7 @@ function initApp(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMy()});
   if(new URLSearchParams(location.search).get('open')==='orders')openAx('orders');else loadMy();
 }
+if(PW.get()){const p=PW.get();payPage(p);payPoll()}
 if(inTG)loadScript('https://telegram.org/js/telegram-web-app.js').then(()=>{TW=window.Telegram&&Telegram.WebApp;if(TW){try{TW.ready();TW.expand();TW.setHeaderColor('#001622');TW.setBackgroundColor('#001622')}catch(e){}if(TW.initData)INIT=TW.initData}}).catch(()=>{}).then(initApp);
 fetch('/api/slides').then(r=>r.json()).then(buildSlides).catch(()=>buildSlides([]));
 function buildAbout(a){const ab=$('abox'),img=a&&a.img;ab.className='ab'+(img?'':' logo');ab.innerHTML=`<img src="${img?esc(img):'/logo.png'}" alt="Marakand cafe"${img?' loading="lazy"':''}>`}
