@@ -103,6 +103,53 @@ test('delivery comment has no fee or total and only printable apostrophes', asyn
   } finally { m.restore(); }
 });
 
+const DISC = { discounts: [{ organizationId: 'org1', items: [{ id: 'pct', name: 'Бот 20%', mode: 'Percent' }, { id: 'flex', name: 'Telegram bot - birinchi buyurtma', mode: 'FlexibleSum' }] }] };
+const dOrder = { ...order, disc: 5000, dp: 20, total: 25000 };
+const dEnv = { ...KEYS, IIKO_ORDER_MODE: 'delivery' };
+const sentOrders = m => m.calls.filter(x => x.path === '/api/1/deliveries/create').map(x => x.body.order);
+
+test('first-order discount goes to iiko as an exact sum', async () => {
+  const m = mockFetch(p => [200, p === '/api/1/discounts' ? DISC : ok]);
+  try {
+    const r = await createIiko({ env: dEnv, log: silent }).createOrder(dOrder);
+    const [o] = sentOrders(m);
+    assert.deepEqual(o.discountsInfo, { discounts: [{ type: 'RMS', discountTypeId: 'flex', sum: 5000 }] });
+    assert.equal(o.items[0].price, 25000);
+    assert.equal(r.discounted, true);
+  } finally { m.restore(); }
+});
+
+test('no discount type in iiko: order still goes, cashier is told to subtract by hand', async () => {
+  const m = mockFetch(p => [200, p === '/api/1/discounts' ? { discounts: [] } : ok]);
+  try {
+    const r = await createIiko({ env: dEnv, log: silent }).createOrder(dOrder);
+    const [o] = sentOrders(m);
+    assert.equal(o.discountsInfo, undefined);
+    assert.match(o.comment, /20% chegirma, 5000 so'mni qo'lda/);
+    assert.equal(r.discounted, false);
+  } finally { m.restore(); }
+});
+
+test('iiko rejecting the discount: order is resent once without it', async () => {
+  const bad = { correlationId: 'c1', orderInfo: { creationStatus: 'Error', errorInfo: { message: 'Discount not allowed' } } };
+  for (const reply of [[400, { errorDescription: 'bad discount' }], [200, bad]]) {
+    const m = mockFetch((p, b) => (p === '/api/1/discounts' ? [200, DISC] : b.order && b.order.discountsInfo ? reply : [200, ok]));
+    try {
+      const r = await createIiko({ env: dEnv, log: silent }).createOrder(dOrder);
+      assert.equal(sentOrders(m).length, 2);
+      assert.equal(r.discounted, false);
+    } finally { m.restore(); }
+  }
+});
+
+test('a server error is not resent (avoids a duplicate order)', async () => {
+  const m = mockFetch(p => (p === '/api/1/discounts' ? [200, DISC] : [500, {}]));
+  try {
+    await assert.rejects(createIiko({ env: dEnv, log: silent }).createOrder(dOrder));
+    assert.equal(sentOrders(m).length, 1);
+  } finally { m.restore(); }
+});
+
 test('without IIKO_DELIVERY_SERVICE the delivery is sent as pickup (Самовывоз)', async () => {
   const m = mockFetch(() => [200, ok]);
   try {
