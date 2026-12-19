@@ -24,7 +24,7 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl, 
       [{text:ru?'Язык':'Til'}],
       [appButton(ru?'Мои заказы':'Buyurtmalarim','orders')],
       [{text:ru?'Обратная связь':'Fikr-mulohaza'}],
-      ...(cashback?.on()?[[{text:ru?'💰 Кешбэк и друзья':'💰 Keshbek va doʻstlar'}]]:[])
+      ...(cashback?.on(id)?[[{text:ru?'💰 Кешбэк и друзья':'💰 Keshbek va doʻstlar'}]]:[])
     ]};
   }
   async function handle(update) {

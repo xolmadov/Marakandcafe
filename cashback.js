@@ -65,4 +65,12 @@ const totals = users => Object.values(users).reduce((a, x) => {
   a.sum += balance(x); if (balance(x)) a.n++; if (x.ref) a.invited++; if (x.rc) a.friends++; return a;
 }, { sum: 0, n: 0, invited: 0, friends: 0 });
 
-module.exports = { balance, pctFor, usable, code, parse, bind, spend, settle, totals, part };
+// Sinov roʻyxati (Telegram ID yoki @username): keshbek hammaga oʻchiq boʻlsa ham shu akkauntlarda ishlaydi
+function enabled(cfg, x) {
+  if (cfg.cbOn) return true;
+  if (!x) return false;
+  const list = String(cfg.cbTest || '').toLowerCase().split(/[\s,;]+/).map(v => v.replace(/^@/, '')).filter(Boolean);
+  return list.includes(String(x.id)) || (!!x.un && list.includes(String(x.un).toLowerCase()));
+}
+
+module.exports = { enabled, balance, pctFor, usable, code, parse, bind, spend, settle, totals, part };

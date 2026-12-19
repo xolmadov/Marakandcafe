@@ -62,4 +62,12 @@ test('chosen rules: 2% for orders 1-3, then 3%; inviter gets 5% from the first o
   assert.deepEqual(own, [1300, 1600, 1600, 2400, 2400]);
   assert.deepEqual(inv, [3200, 0, 0, 0, 0]);
 });
+test('test list: works only for listed accounts while switched off for everyone', () => {
+  const c = { cbOn: 0, cbTest: '@Tillo7S, 77' };
+  assert.equal(C.enabled(c, { id: 1, un: 'tillo7s' }), true);
+  assert.equal(C.enabled(c, { id: 77, un: '' }), true);
+  assert.equal(C.enabled(c, { id: 7, un: 'boshqa' }), false);
+  assert.equal(C.enabled({ cbOn: 0, cbTest: '' }, { id: 7, un: '' }), false);
+  assert.equal(C.enabled({ cbOn: 1 }, { id: 7 }), true);
+});
 test('code round trip', () => { for (const id of [7, 6049318651]) assert.equal(C.parse(C.code(id)), id); });

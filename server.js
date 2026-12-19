@@ -29,14 +29,14 @@ const seedSlides=[
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
 const hours=require('./hours');
-const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,firstOn:0,firstPct:20,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,yandexKey:'',yandexGeoKey:''};
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,firstOn:0,firstPct:20,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
 const DC=require('./discount'),CB=require('./cashback');
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const cleanSettings=s=>{s=s||{};return{
   scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
-  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim))}};
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
@@ -343,7 +343,7 @@ function panelAction(o,k){
 // Keshbekni hisoblash: yetkazilganda yoziladi, bekor qilinganda ishlatilgani qaytadi (bir marta)
 function cashback(o){
   if(o.st<3||!o.uid)return false;
-  const r=CB.settle({cfg:cfgFull(),users:db.users,o});
+  const r=CB.settle({cfg:cbCfg(db.users[o.uid]),users:db.users,o});
   for(const x of r.changed)saveUser(x);
   if(r.by&&!r.by.bl&&E.BOT_TOKEN){
     const ru=customerBot.state(r.by.id).lang==='ru',n=v=>v.toLocaleString('ru-RU');
@@ -441,9 +441,10 @@ function touchUser(u,noSave){
   if(!x){x=db.users[id]={id:u.id,fn,ln,un,lc,t0:n,t1:n,n:0,s:0,ph:'',ad:''};ch=true}
   else if(x.fn!==fn||x.ln!==ln||x.un!==un||n-x.t1>36e5){Object.assign(x,{fn,ln,un,lc,t1:n});ch=true}
   if(ch&&!noSave)saveUser(x);return x}
+const cbCfg=x=>{const c=cfgFull();return{...c,cbOn:CB.enabled(c,x)?1:0}};
 // Mijozga koʻrinadigan keshbek maʼlumoti
 function cbInfo(x){
-  const c=cfgFull();if(!c.cbOn||!x)return null;
+  const c=cbCfg(x);if(!c.cbOn||!x)return null;
   const dn=x.dn||0;
   return{b:CB.balance(x),pct:CB.pctFor(c,dn),left:Math.max(0,c.cbLim-dn),p1:c.cbPct1,p2:c.cbPct2,ref:c.cbRef,rl:c.cbRefLim,ex:CB.part(80000*(100-(c.firstOn?c.firstPct:0))/100,c.cbRef),lim:c.cbLim,rn:x.rn||0,rs:x.rs||0,first:c.firstOn?c.firstPct:0,link:BOT.un?`https://t.me/${BOT.un}?start=${CB.code(x.id)}`:''};
 }
@@ -459,8 +460,8 @@ const customerBot=require('./customer-bot').createCustomerBot({
     }else if(x.t1!==previousTime)saveUser(x);
   },
   cashback:{
-    on:()=>!!cfgFull().cbOn,
-    bind:(id,payload)=>{if(!cfgFull().cbOn)return null;const by=CB.bind({users:db.users,orders:db.orders,id,payload});if(by)saveUser(db.users[id]);return by},
+    on:id=>!!cbCfg(db.users[id]).cbOn,
+    bind:(id,payload)=>{if(!cbCfg(db.users[id]).cbOn)return null;const by=CB.bind({users:db.users,orders:db.orders,id,payload});if(by)saveUser(db.users[id]);return by},
     info:id=>cbInfo(db.users[id])
   },
   persist:async(id,next)=>{
@@ -674,7 +675,7 @@ const server=http.createServer(async(req,res)=>{try{
     // Chegirma shu yerda (await'siz) hisoblanadi: bir vaqtda ikki buyurtma kelsa ham faqat bittasiga beriladi
     const dp=DC.firstPct({cfg:cfgFull(),uid:tu&&tu.id,phone,orders:db.orders,users:db.users}),disc=DC.amount(sub,dp);
     // Keshbek ham shu yerda tekshiriladi: mijoz koʻrgan summa balansga mos kelmasa, buyurtma olinmaydi
-    const want=Math.max(0,Math.floor(+b.cbu)||0),cbu=want?(cf.cbOn&&tu?CB.usable(db.users[tu.id],sub-disc):0):0;
+    const want=Math.max(0,Math.floor(+b.cbu)||0),cbu=want?(tu&&CB.enabled(cf,db.users[tu.id])?CB.usable(db.users[tu.id],sub-disc):0):0;
     if(want!==cbu&&want)return send(res,409,{error:'Keshbek balansi oʻzgargan. Yangi summani tekshirib, qayta bosing.',nocb:1});
     if(+b.dp>0&&!dp)return send(res,409,{error:'Birinchi buyurtma chegirmasi bu raqamga qoʻllanmaydi. Yangi summani tekshirib, qayta bosing.',nofirst:1});
     const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:sub-disc-cbu+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
