@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('./cashback');
-const cfg = { cbOn: 1, cbPct1: 1, cbPct2: 2, cbRef: 1, cbLim: 3 };
+const cfg = { cbOn: 1, cbPct1: 1, cbPct2: 2, cbRef: 1, cbLim: 3, cbRefLim: 3 };
 const user = (id, x) => ({ id, n: 0, s: 0, ph: '', ...x });
 const order = x => ({ uid: 1, st: 3, sub: 100000, phone: '+998 90 111 11 11', total: 105000, fee: 5000, ...x });
 
@@ -53,5 +53,13 @@ test('no bonus for yourself, an existing customer, a second inviter or a known p
 });
 test('earned sums are rounded to 100, so nothing unusable stays on the balance', () => {
   assert.deepEqual([60800, 79000, 3000, 25400].map(s => C.part(s, 1)), [600, 800, 0, 300]);
+});
+test('chosen rules: 2% for orders 1-3, then 3%; inviter gets 5% from the first order only', () => {
+  const rules = { cbOn: 1, cbPct1: 2, cbPct2: 3, cbRef: 5, cbLim: 3, cbRefLim: 1 };
+  const users = { 1: user(1), 2: user(2) }, own = [], inv = [];
+  C.bind({ users, id: 1, payload: C.code(2) });
+  for (let i = 0; i < 5; i++) { const o = order({ sub: 80000, disc: i ? 0 : 16000 }); C.settle({ cfg: rules, users, o }); own.push(o.cbe); inv.push(o.cbr || 0); }
+  assert.deepEqual(own, [1300, 1600, 1600, 2400, 2400]);
+  assert.deepEqual(inv, [3200, 0, 0, 0, 0]);
 });
 test('code round trip', () => { for (const id of [7, 6049318651]) assert.equal(C.parse(C.code(id)), id); });

@@ -1,7 +1,7 @@
 'use strict';
 // Keshbek: yetkazilgan buyurtmadan foiz yigʻiladi, keyingi buyurtmada taomlar summasidan ayiriladi.
 //   dastlabki cbLim ta buyurtma — cbPct1 %, undan keyingilari — cbPct2 %.
-// Doʻst taklifi: havola orqali kelgan doʻstning dastlabki cbLim ta buyurtmasidan taklif qilganga cbRef %.
+// Doʻst taklifi: havola orqali kelgan doʻstning dastlabki cbRefLim ta buyurtmasidan taklif qilganga cbRef %.
 // Foiz mijoz haqiqatda toʻlagan taomlar summasidan olinadi (chegirma, ishlatilgan keshbek va yetkazish kirmaydi).
 // Mijoz (db.users): cb — balans, dn — yetkazilgan buyurtmalar, ref — kim taklif qilgan, rn — kelgan doʻstlar, rs — doʻstlardan yigʻilgan
 // Buyurtma: cbu — ishlatilgan, cbe — mijozga yozilgan, cbr — taklif qilganga yozilgan, cbd/cbx — hisoblandi/qaytarildi belgisi
@@ -50,7 +50,7 @@ function settle({ cfg, users, o }) {
   const by = x.ref && users[x.ref], ph = digits(o.phone);
   // Doʻst telefoni taklif qilganniki yoki boshqa eski mijozniki boʻlsa, bu yangi mijoz emas
   const known = ph && Object.values(users).some(u => u !== x && digits(u.ph) === ph && (u === by || u.s > 0));
-  if (by && !known && before < cfg.cbLim) {
+  if (by && !known && before < cfg.cbRefLim) {
     const r = part(paid, cfg.cbRef);
     if (r > 0) {
       o.cbr = r; by.cb = balance(by) + r; by.rs = (by.rs || 0) + r;
