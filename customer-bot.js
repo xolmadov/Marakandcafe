@@ -3,7 +3,7 @@ const labels = {
   ru: ['🍽 Меню', '🧾 Мои заказы', '🌐 Сменить язык', '💬 Обратная связь']
 };
 const feedbackDuration = 2 * 60 * 60 * 1000;
-function createCustomerBot({db, call, url, queue, persist, customer, launchUrl}) {
+function createCustomerBot({db, call, url, queue, persist, customer, launchUrl, cashback}) {
   function state(id) {
     return db.inboxes[id] || {lang:'uz', read:0, messages:[]};
   }
@@ -23,7 +23,8 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl})
       [appButton(ru?'Открыть меню':'Menyuni ochish','menu')],
       [{text:ru?'Язык':'Til'}],
       [appButton(ru?'Мои заказы':'Buyurtmalarim','orders')],
-      [{text:ru?'Обратная связь':'Fikr-mulohaza'}]
+      [{text:ru?'Обратная связь':'Fikr-mulohaza'}],
+      ...(cashback?.on()?[[{text:ru?'💰 Кешбэк и друзья':'💰 Keshbek va doʻstlar'}]]:[])
     ]};
   }
   async function handle(update) {
@@ -57,14 +58,28 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl})
         return say(kind==='lang'?(lang==='ru'?'Выбран русский язык.':'Oʻzbek tili tanlandi.'):'Marakand Cafe');
       }
       const [menu,history,language,feedback]=[0,1,2,3].map(index=>Object.values(labels).some(row=>row[index]===text));
+      const n=v=>v.toLocaleString('ru-RU');
       if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)){
+        const by=cashback?.bind(id,text.split(/\s+/)[1]);
         const name=from.first_name?.trim()||from.username?.trim();
         const hello=ru?'Здравствуйте':'Assalomu alaykum';
         const welcome=ru?'Добро пожаловать в бот Marakand Cafe!':'Marakand Cafe botiga xush kelibsiz!';
         const greeting=hello+(name?', '+name:'')+'! '+welcome;
         return call('sendMessage',{chat_id:id,text:greeting,
           entities:[{type:'blockquote',offset:0,length:greeting.length}],
-          reply_markup:keyboard(lang,id)});
+          reply_markup:keyboard(lang,id)}).then(async sent=>{
+            if(by)await say(ru?`Вас пригласил(а) ${by.fn||'друг'}. С каждого доставленного заказа вам будет начисляться кешбэк.`:`Sizni ${by.fn||'doʻstingiz'} taklif qildi. Har bir yetkazilgan buyurtmadan sizga keshbek yigʻiladi.`);
+            return sent;
+          });
+      }
+      if(['💰 Keshbek va doʻstlar','💰 Кешбэк и друзья'].includes(text)){
+        const c=cashback?.info(id);
+        if(!c)return say(ru?'Кешбэк сейчас не действует.':'Keshbek hozir ishlamayapti.');
+        const share=ru?'Заказывай еду из Marakand в Telegram, с каждого заказа копится кешбэк':'Marakand taomlariga Telegramdan buyurtma bering, har bir buyurtmadan keshbek yigʻiladi';
+        return say(ru
+          ?`💰 Ваш баланс: ${n(c.b)} сум\n\nС первых ${c.lim} заказов возвращаем ${c.p1}%, дальше ${c.p2}%. Накопленное можно потратить при заказе.\n\n👥 Пригласите друга: с его первых ${c.lim} заказов вам ${c.ref}%.\nДрузей с заказом: ${c.rn}, получено от них: ${n(c.rs)} сум\n\nВаша ссылка:\n${c.link}`
+          :`💰 Balansingiz: ${n(c.b)} soʻm\n\nDastlabki ${c.lim} ta buyurtmadan ${c.p1}%, keyingilaridan ${c.p2}% qaytadi. Yigʻilgan keshbekni buyurtma berishda ishlatasiz.\n\n👥 Doʻstingizni taklif qiling: uning dastlabki ${c.lim} ta buyurtmasidan sizga ${c.ref}%.\nBuyurtma bergan doʻstlar: ${c.rn}, ulardan yigʻildi: ${n(c.rs)} soʻm\n\nHavolangiz:\n${c.link}`,
+          c.link?{inline_keyboard:[[{text:ru?'Отправить другу':'Doʻstga yuborish',url:'https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent(share)}]]}:undefined);
       }
       if(menu||history||['Menyuni ochish','Открыть меню','Buyurtmalarim','Мои заказы'].includes(text)){
         return say('Marakand Cafe');

@@ -386,6 +386,11 @@ body{padding-bottom:var(--dockh)}
 .profileLink{width:100%;color:var(--cr);background:transparent;text-align:left;font-weight:650}.profileLink i{font-style:normal;color:var(--y);margin-left:8px}
 .receipt{padding:20px 0 24px}.receiptHead b{display:block;color:var(--cr);font-size:18px}.receiptHead small{display:block;margin-top:4px}.orderState{font-size:13px;color:var(--mut)}.orderState.current{color:var(--y)}
 .receiptItems{padding:12px 0}.receiptItems>div{padding:4px 0;line-height:1.4}.receiptItems small{white-space:nowrap}.receiptTotal{padding-top:14px}.profileEmpty{padding:32px 0}
+/* keshbek */
+.ckw label.cbk{display:flex;align-items:center;gap:13px;margin:14px 0 0;padding:14px;border-radius:16px;background:#16353c;cursor:pointer}.ckw label.cbk[hidden]{display:none}
+.cbk input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--y)}.cbk b{display:block;color:#fff;font:700 15px/1.35 var(--sans)}.cbk small{display:block;margin-top:2px;color:var(--mut);font:500 13px/1.45 var(--sans)}
+.cbx{margin:0 0 26px;padding:20px;border-radius:20px;background:#16353c;font-family:var(--sans)}.cbx>span{color:var(--mut);font-size:14px}.cbx>strong{display:block;margin:4px 0 8px;color:var(--y);font:800 32px/1.15 var(--sans)}
+.cbx p{margin:0;color:var(--cr);font-size:14px;line-height:1.55}.cbx h3{margin:20px 0 4px;color:#fff;font:700 17px/1.3 var(--sans)}.cbx .go{margin:16px 0 0}.cbx .cbcopy{width:100%;margin-top:6px;padding:13px;background:transparent;color:var(--y);font:650 14px var(--sans)}
 </style>
 </head>
 <body>
@@ -408,7 +413,7 @@ body{padding-bottom:var(--dockh)}
 <button class="fab" id="fab" hidden aria-label="Kategoriyalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button>
 <div class="sheet" id="sheet" hidden><div class="shb" id="shb"></div></div>
 <div class="pg" id="pgcat" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b id="cattl"></b><i></i></div><div class="pgb" id="catb"><div class="gr" id="catgr"></div></div></div>
-<div class="pg" id="pgc" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Savatcha</b><button id="cclr" aria-label="Savatchani tozalash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div><div id="cartNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div id="lines"></div><div class="mnw" id="cmin" hidden></div><div class="mnw" id="cfirst" hidden></div><div class="cem" id="cempty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><br>Savatchangiz boʻsh.<br>Menyudan taom tanlang.</div></div><div class="pft"><div class="pt"><b id="ctot"></b><span>Umumiy</span></div><button class="pbn" id="cnext">Davom etish</button></div></div>
+<div class="pg" id="pgc" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Savatcha</b><button id="cclr" aria-label="Savatchani tozalash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div><div id="cartNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div id="lines"></div><div class="mnw" id="cmin" hidden></div><div class="mnw" id="cfirst" hidden></div><div class="mnw" id="cearn" translate="no" hidden></div><div class="cem" id="cempty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><br>Savatchangiz boʻsh.<br>Menyudan taom tanlang.</div></div><div class="pft"><div class="pt"><b id="ctot"></b><span>Umumiy</span></div><button class="pbn" id="cnext">Davom etish</button></div></div>
 <div class="pg" id="pgk" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Buyurtma berish</b><i></i></div><div id="checkoutNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div class="ckw"><label>Ismingiz</label><input class="f" id="fn" autocomplete="name" placeholder="Ismingizni kiriting">
 <label>Telefon raqami</label><input class="f" id="fp" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
 <button type="button" class="adr" id="adr"><span class="adi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><span class="adt"><small>Yetkazish manzili</small><b id="adv" class="ph">Xaritadan manzilni tanlang</b></span><svg class="adc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -416,7 +421,8 @@ body{padding-bottom:var(--dockh)}
 <div class="dq" id="dq" hidden></div>
 <label>Izoh (ixtiyoriy)</label><textarea id="fc" rows="2" placeholder="Masalan: achchiq boʻlmasin"></textarea><input class="hp" id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><div><b>Toʻlov: naqd pul</b><small>Taomni olganingizda kuryerga toʻlaysiz</small></div></div>
-<div class="er" id="er"></div><div class="sm" id="sm"><div><span>Taomlar</span><b id="smf"></b></div><div id="smx" hidden><span id="smxl"></span><b id="smxv"></b></div><div id="smd" hidden><span id="smdl">Yetkazish</span><b id="smdv"></b></div></div></div></div><div class="pft"><div class="pt"><b id="tot"></b><span id="totl">Jami</span></div><button class="go" id="go">Buyurtma berish</button></div></div>
+<label class="cbk" id="cbk" translate="no" hidden><input type="checkbox" id="cbi"><span><b id="cbt"></b><small id="cbs"></small></span></label>
+<div class="er" id="er"></div><div class="sm" id="sm"><div><span>Taomlar</span><b id="smf"></b></div><div id="smx" hidden><span id="smxl"></span><b id="smxv"></b></div><div id="smc" translate="no" hidden><span id="smcl"></span><b id="smcv"></b></div><div id="smd" hidden><span id="smdl">Yetkazish</span><b id="smdv"></b></div></div></div></div><div class="pft"><div class="pt"><b id="tot"></b><span id="totl">Jami</span></div><button class="go" id="go">Buyurtma berish</button></div></div>
 <div class="pg" id="pgd" hidden><div class="phd"><i></i><b>Buyurtma</b><button data-back aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pgb"><div class="ok" id="ok"></div></div></div>
 <button class="trk" id="trk" hidden></button>
 <div class="ax" id="ax" hidden><div class="axh"><b id="profileTitle">Profil</b><button id="axx" aria-label="Yopish">×</button></div><div class="axb" id="axb"></div></div>
@@ -536,6 +542,19 @@ function drawOrdering(){
 }
 // Birinchi buyurtma chegirmasi: foizni server aytadi (/api/my), yakuniy hisob ham serverda
 const firstPct=()=>(MY&&MY.me.first)||0,firstOff=()=>Math.round(tot()*firstPct()/100);
+// Keshbek: balansni server aytadi. Ishlatiladigan summa 100 soʻmga karrali, taomlar summasidan oshmaydi (server qayta tekshiradi)
+let useCb=false;
+const isRu=()=>storeLanguage==='ru',cbMy=()=>MY&&MY.me.cb||null,sumT=n=>Number(n).toLocaleString('ru-RU')+(isRu()?' сум':' soʻm');
+const cbMax=()=>{const c=cbMy();return c?Math.max(0,Math.floor(Math.min(c.b,tot()-firstOff())/100)*100):0};
+const cbOff=()=>useCb?cbMax():0;
+function drawCb(){
+  const c=cbMy(),mx=cbMax(),ru=isRu(),of=cbOff(),earn=c?Math.floor((tot()-firstOff()-of)*c.pct/100):0;
+  $('cbk').hidden=!mx;$('cbi').checked=useCb&&mx>0;
+  if(mx){$('cbt').textContent=(ru?'Списать кешбэк: ':'Keshbekdan foydalanish: ')+sumT(mx);$('cbs').textContent=(ru?'На балансе ':'Balansda ')+sumT(c.b)}
+  $('smc').hidden=!of;if(of){$('smcl').textContent=ru?'Кешбэк':'Keshbek';$('smcv').textContent='−'+sumT(of)}
+  const e=$('cearn');e.hidden=!(c&&cnt()&&earn>0);if(!e.hidden)e.textContent=ru?`За этот заказ вернём ${sumT(earn)} кешбэка`:`Bu buyurtmadan ${sumT(earn)} keshbek qaytadi`;
+}
+$('cbi').onchange=()=>{useCb=$('cbi').checked;drawCk()};
 function drawCart(){
   drawOrdering();
   const n=cnt(),sb=tot(),dk=$('dock');
@@ -639,7 +658,8 @@ function drawCk(){
   drawAddr();
   const sb=tot(),on=!!CFG.delOn,ok=on&&Q.ok,fee=ok?Q.fee:0,dp=firstPct(),off=firstOff();
   $('smx').hidden=!dp;if(dp){$('smxl').textContent=`Chegirma ${dp}%`;$('smxv').textContent='−'+fmt(off)}
-  $('tot').textContent=fmt(sb-off+fee);$('totl').textContent=on&&!ok?'Yetkazishsiz':'Jami';$('go').disabled=submitting||!!CFG.ordering?.closed||(on&&!!Q.busy);
+  drawCb();
+  $('tot').textContent=fmt(sb-off-cbOff()+fee);$('totl').textContent=on&&!ok?'Yetkazishsiz':'Jami';$('go').disabled=submitting||!!CFG.ordering?.closed||(on&&!!Q.busy);
   $('smf').textContent=fmt(sb);
   $('smd').hidden=!on||(!ok&&!Q.busy);
   if(on){$('smdl').textContent='Yetkazish'+(ok?` (${Q.km} km)`:'');$('smdv').textContent=Q.busy?'hisoblanmoqda…':ok?fmt(Q.fee):''}
@@ -821,7 +841,7 @@ $('adr').onclick=openAddr;$('mpx').onclick=()=>{stopLoc();$('mp').hidden=true};$
 $('mpok').onclick=()=>{const n=MX&&MX.center();if(!cur||!n||cur.lat!==n.lat||cur.lng!==n.lng)return;stopLoc();pick={lat:cur.lat,lng:cur.lng};padr=cur.addr||'';saveAddr({lat:pick.lat,lng:pick.lng,t:padr});$('mp').hidden=true;drawAddr();quoteSoon(0)};
 function done(o,id){
   $('ok').innerHTML=`<div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Buyurtmangiz qabul qilindi</h2><div class="no">№ ${id}</div>
-<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>Naqd pul, kuryerga</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
+<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>Naqd pul, kuryerga</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
 ${(INIT||keyboardLaunch)?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
   openPage('pgd',true);
 }
@@ -830,16 +850,17 @@ $('go').onclick=async()=>{
   if(!pick){$('er').textContent='Yetkazish manzilini xaritadan tanlang';const ad=$('adr');ad.scrollIntoView({block:'center',behavior:'smooth'});ad.classList.add('shk');setTimeout(()=>ad.classList.remove('shk'),600);return}
   const ex=[['fe','kirish'],['ff','qavat'],['fk','xona']].map(([i,t])=>$(i).value.trim()&&$(i).value.trim()+'-'+t).filter(Boolean).join(', '),adr=[(padr||'Xaritada belgilangan nuqta').slice(0,170),ex].filter(Boolean).join(', ');
   submitting=true;b.disabled=true;
-  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',dp:firstPct(),lat:pick?pick.lat:null,lng:pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
+  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',dp:firstPct(),cbu:cbOff(),lat:pick?pick.lat:null,lng:pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
   const snap={phone:o.phone.trim(),addr:o.addr.trim(),total:tot(),items:ids().map(i=>({n:by(i).n,q:cart[i],p:by(i).p}))};
   try{
     const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json',...tgH()},body:JSON.stringify(o)});
     const d=await r.json();
     if(!r.ok&&d.ordering?.closed){cfgSeq++;CFG.ordering=d.ordering;drawCart();return}
     if(d.nofirst&&MY){MY.me.first=0;drawCart()}
+    if(d.nocb){useCb=false;drawCk();loadMy()}
     if(!r.ok)throw new Error(d.error||'Xatolik');
-    if(MY)MY.me.first=0;
-    Object.assign(snap,{total:d.total,disc:d.disc||0,dp:d.dp||0,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT||keyboardLaunch){hap();loadMy()}
+    if(MY){MY.me.first=0;if(MY.me.cb)MY.me.cb.b-=d.cbu||0}useCb=false;
+    Object.assign(snap,{total:d.total,disc:d.disc||0,dp:d.dp||0,cbu:d.cbu||0,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT||keyboardLaunch){hap();loadMy()}
   }catch(e){reloadMenu();$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
   finally{submitting=false;drawCk()}
 };
@@ -867,6 +888,21 @@ function stepper(o){
 }
 const IX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 let profilePage='profile',returnToProfile=false;
+function cbBox(c,ru,money){
+  if(!c)return '';
+  const rule=c.left?(ru?`Сейчас возвращаем ${c.pct}%. Ещё ${c.left} дост. заказ(а), и будет ${c.p2}%.`:`Hozir ${c.pct}% qaytadi. Yana ${c.left} ta buyurtmadan keyin ${c.p2}% boʻladi.`):(ru?`С каждого заказа возвращаем ${c.pct}%.`:`Har bir buyurtmadan ${c.pct}% qaytadi.`);
+  return `<section class="cbx" translate="no"><span>${ru?'Ваш кешбэк':'Keshbek balansingiz'}</span><strong>${money(c.b)}</strong><p>${rule}</p>${c.link?`<h3>${ru?'Пригласите друга':'Doʻstingizni taklif qiling'}</h3><p>${ru?`С его первых ${c.lim} заказов вам начислим ${c.ref}%.`:`Uning dastlabki ${c.lim} ta buyurtmasidan sizga ${c.ref}% yoziladi.`}${c.rn?' '+(ru?`Друзей: ${c.rn}, получено ${money(c.rs)}.`:`Doʻstlar: ${c.rn}, ulardan ${money(c.rs)} yigʻildi.`):''}</p><button class="go" id="cbShare">${ru?'Отправить ссылку другу':'Doʻstga havola yuborish'}</button><button class="cbcopy" id="cbCopy">${ru?'Скопировать ссылку':'Havolani nusxalash'}</button>`:''}</section>`;
+}
+function shareCb(){
+  const c=cbMy();if(!c)return;
+  const text=isRu()?'Заказывай еду из Marakand в Telegram, с каждого заказа копится кешбэк':'Marakand taomlariga Telegramdan buyurtma bering, har bir buyurtmadan keshbek yigʻiladi';
+  const url='https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent(text);
+  try{TW.openTelegramLink(url)}catch(e){window.open(url,'_blank')}
+}
+async function copyCb(b){
+  const c=cbMy();if(!c)return;
+  try{await navigator.clipboard.writeText(c.link);b.textContent=isRu()?'Ссылка скопирована':'Havola nusxalandi'}catch(e){b.textContent=c.link}
+}
 function renderAx(){
   if(!MY)return;
   const me=MY.me,ru=me.lang==='ru',name=[me.fn,me.ln].filter(Boolean).join(' ')||me.un||(ru?'Гость':'Mehmon');
@@ -879,7 +915,7 @@ function renderAx(){
   $('axx').setAttribute('aria-label',ru?'Закрыть':'Yopish');
   const row=(label,value)=>`<div class="profileRow"><span>${label}</span><strong>${esc(value)}</strong></div>`;
   if(profilePage==='profile'){
-    $('axb').innerHTML=`<section class="identity" translate="no"><span class="monogram">${esc(initials)}</span><div><h2>${esc(name)}</h2>${me.un?`<p>@${esc(me.un)}</p>`:''}</div></section>
+    $('axb').innerHTML=`<section class="identity" translate="no"><span class="monogram">${esc(initials)}</span><div><h2>${esc(name)}</h2>${me.un?`<p>@${esc(me.un)}</p>`:''}</div></section>${cbBox(me.cb,ru,money)}
       <div class="profileRows">${me.ph?row(ru?'Телефон':'Telefon',me.ph):''}${me.ad?row(ru?'Адрес доставки':'Yetkazish manzili',me.ad):''}
       ${row(ru?'Сумма доставленных заказов':'Yetkazilgan buyurtmalar summasi',money(me.s))}
       <button class="profileLink" id="profileOrders"><span>${orders}</span><span>${me.n} <i aria-hidden="true">›</i></span></button></div>`;
@@ -890,7 +926,7 @@ function renderAx(){
     const active=o.st<3;
     return `<article class="receipt"><div class="receiptHead"><div><b>№ ${o.id}</b><small>${dmy(o.t)} · ${hm(o.t)}</small></div><span class="orderState ${active?'current':''}">${esc(status(o))}</span></div>
       ${active?stepper(o):''}<div class="receiptItems">${o.items.map(i=>`<div><span>${esc(storeText(i.n))}</span><small>× ${i.q}</small></div>`).join('')}</div>
-      ${o.addr?row(ru?'Адрес':'Manzil',o.addr):''}${o.disc?row((ru?'Скидка ':'Chegirma ')+o.dp+'%','−'+money(o.disc)):''}${o.fee?row(ru?'Доставка':'Yetkazish',money(o.fee)):''}
+      ${o.addr?row(ru?'Адрес':'Manzil',o.addr):''}${o.disc?row((ru?'Скидка ':'Chegirma ')+o.dp+'%','−'+money(o.disc)):''}${o.cbu?row(ru?'Списан кешбэк':'Ishlatilgan keshbek','−'+money(o.cbu)):''}${o.cbe?row(ru?'Начислен кешбэк':'Yigʻilgan keshbek','+'+money(o.cbe)):''}${o.fee?row(ru?'Доставка':'Yetkazish',money(o.fee)):''}
       <div class="receiptTotal"><span>${ru?'Итого':'Jami'}</span><strong>${money(o.total)}</strong></div></article>`;
   }
   $('axb').innerHTML=MY.orders.length?MY.orders.map(order).join(''):`<div class="profileEmpty"><h2>${ru?'Пока нет заказов':'Hozircha buyurtma yoʻq'}</h2><button class="profileLink" id="profileMenu">${ru?'Открыть меню':'Menyuni ochish'} <i>›</i></button></div>`;
@@ -898,6 +934,8 @@ function renderAx(){
 $('axb').addEventListener('click',event=>{
   if(event.target.closest('#profileOrders')){returnToProfile=true;openAx('orders')}
   if(event.target.closest('#profileMenu')){returnToProfile=false;closeAx();$('menu').scrollIntoView()}
+  if(event.target.closest('#cbShare'))shareCb();
+  if(event.target.closest('#cbCopy'))copyCb(event.target.closest('#cbCopy'));
   if(event.target.closest('#profileRetry'))loadMy();
 });
 function renderTrk(){
@@ -929,7 +967,7 @@ async function loadMy(){
     if(!pre){pre=true;prefill(d.me)}
     if(old)for(const o of d.orders){const p=old.orders.find(x=>x.id===o.id);if(p&&(p.st!==o.st||p.cr!==o.cr||p.kp!==o.kp)){hap(o.st===4?'error':'success');break}}
     renderAx();renderTrk();
-    if(!old||old.me.first!==d.me.first)drawCart();
+    if(!old||old.me.first!==d.me.first||JSON.stringify(old.me.cb)!==JSON.stringify(d.me.cb))drawCart();
   }catch(e){if(axOpen&&!MY)$('axb').innerHTML='<div class="profileEmpty">Profilni yuklab boʻlmadi.<button class="profileLink" id="profileRetry">Qayta urinish</button></div>'}
   schedule();
 }

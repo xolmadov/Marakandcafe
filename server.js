@@ -29,14 +29,14 @@ const seedSlides=[
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
 const hours=require('./hours');
-const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,firstOn:0,firstPct:20,yandexKey:'',yandexGeoKey:''};
-const DC=require('./discount');
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,firstOn:0,firstPct:20,cbOn:0,cbPct1:1,cbPct2:2,cbRef:1,cbLim:3,yandexKey:'',yandexGeoKey:''};
+const DC=require('./discount'),CB=require('./cashback');
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const cleanSettings=s=>{s=s||{};return{
   scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
-  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct))}};
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim))}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
@@ -236,8 +236,8 @@ const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',coo
 // Buyurtma xabari: ma'lumot + kim nima qilgani (tugmalar tepasida)
 function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
-  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n📍 ${h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
-  if(o.disc&&o.ik&&o.ik.st==='ok'&&!o.ik.dc)t+=`\n⚠️ <b>Chegirma kassaga oʻtmadi:</b> kassir ${o.disc.toLocaleString('ru-RU')} soʻmni qoʻlda ayirsin`;
+  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n📍 ${h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
+  if(DC.off(o)&&o.ik&&o.ik.st==='ok'&&!o.ik.dc)t+=`\n⚠️ <b>Chegirma kassaga oʻtmadi:</b> kassir ${DC.off(o).toLocaleString('ru-RU')} soʻmni qoʻlda ayirsin`;
   if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.dv?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||'Доставка'))}</b> (kassada «Доставка» → Неподтв.)`:o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
   if(L.length)t+='\n━━━━━━━━\n'+L.map(e=>`${LG[e.k]}: <b>${h(e.by||'')}</b>${RT[e.r]||''} · ${tm(e.t)}`).join('\n');
@@ -292,7 +292,10 @@ async function notifyUser(o,k){
   if(!o.uid||!E.BOT_TOKEN||!DM[k])return;
   const ru=customerBot.state(o.uid).lang==='ru';
   const states={acc:'принят',cook:'готовится',rdy:'готов',cl:'принят курьером',way:'в пути',dl:'доставлен',cx:'отменён'};
-  try{await tgCall('sendMessage',{chat_id:o.uid,text:ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o),parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
+  const x=db.users[o.uid],n=v=>v.toLocaleString('ru-RU');let extra='';
+  if(k==='dl'&&o.cbe)extra=ru?`\n\n💰 Кешбэк +${n(o.cbe)} сум. Ваш баланс: <b>${n(CB.balance(x))} сум</b>.`:`\n\n💰 Keshbek +${n(o.cbe)} soʻm. Balansingiz: <b>${n(CB.balance(x))} soʻm</b>.`;
+  if(k==='cx'&&o.cbu)extra=ru?`\n\nКешбэк ${n(o.cbu)} сум возвращён на баланс.`:`\n\n${n(o.cbu)} soʻm keshbek balansingizga qaytarildi.`;
+  try{await tgCall('sendMessage',{chat_id:o.uid,text:(ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o))+extra,parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
   catch(e){/* foydalanuvchi botni ishga tushirmagan boʻlishi mumkin */}
 }
 const KST={acc:1,way:2,dl:3,cx:4};
@@ -337,7 +340,19 @@ function panelAction(o,k){
   }
   return {ok:false,msg:'Buyurtma holati oʻzgargan. Roʻyxatni yangilang.'};
 }
+// Keshbekni hisoblash: yetkazilganda yoziladi, bekor qilinganda ishlatilgani qaytadi (bir marta)
+function cashback(o){
+  if(o.st<3||!o.uid)return false;
+  const r=CB.settle({cfg:cfgFull(),users:db.users,o});
+  for(const x of r.changed)saveUser(x);
+  if(r.by&&!r.by.bl&&E.BOT_TOKEN){
+    const ru=customerBot.state(r.by.id).lang==='ru',n=v=>v.toLocaleString('ru-RU');
+    tgCall('sendMessage',{chat_id:r.by.id,text:ru?`🎉 Ваш друг сделал заказ: вам +${n(o.cbr)} сум кешбэка. Баланс: ${n(CB.balance(r.by))} сум.`:`🎉 Doʻstingiz buyurtma berdi: sizga +${n(o.cbr)} soʻm keshbek. Balans: ${n(CB.balance(r.by))} soʻm.`}).catch(()=>{});
+  }
+  return r.changed.length>0;
+}
 async function after(o,k,saved=false){
+  if(cashback(o))saved=false;
   if(!saved)await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
   await Promise.allSettled([renderChats(o),notifyUser(o,k)]);
   if(KEEP===0&&o.st>=3)await purge().catch(()=>{});
@@ -400,7 +415,9 @@ async function tgStart(){
   }catch(e){console.error('Telegram bot ishga tushmadi:',e.message)}
 }
 // ---- Telegram Mini App foydalanuvchilari ----
-const saveUser=x=>{if(SB)sbPut('user:'+x.id,x).catch(e=>console.error('Foydalanuvchini saqlash xatosi:',e.message));else try{saveLocal()}catch(e){console.error(e.message)}};
+// Yozuvlar navbat bilan ketadi: balans eski nusxa bilan almashib qolmasin
+const putUser=x=>queue('user:'+x.id,()=>sbPut('user:'+x.id,x));
+const saveUser=x=>{if(SB)putUser(x).catch(e=>console.error('Foydalanuvchini saqlash xatosi:',e.message));else try{saveLocal()}catch(e){console.error(e.message)}};
 // Mini App berган initData ni Telegram imzosi bilan tekshiradi (soxta ID yuborib boʻlmaydi)
 const {keyboardLink,keyboardUser}=require('./keyboard-link');
 function tgUser(req){
@@ -424,6 +441,12 @@ function touchUser(u,noSave){
   if(!x){x=db.users[id]={id:u.id,fn,ln,un,lc,t0:n,t1:n,n:0,s:0,ph:'',ad:''};ch=true}
   else if(x.fn!==fn||x.ln!==ln||x.un!==un||n-x.t1>36e5){Object.assign(x,{fn,ln,un,lc,t1:n});ch=true}
   if(ch&&!noSave)saveUser(x);return x}
+// Mijozga koʻrinadigan keshbek maʼlumoti
+function cbInfo(x){
+  const c=cfgFull();if(!c.cbOn||!x)return null;
+  const dn=x.dn||0;
+  return{b:CB.balance(x),pct:CB.pctFor(c,dn),left:Math.max(0,c.cbLim-dn),p1:c.cbPct1,p2:c.cbPct2,ref:c.cbRef,lim:c.cbLim,rn:x.rn||0,rs:x.rs||0,link:BOT.un?`https://t.me/${BOT.un}?start=${CB.code(x.id)}`:''};
+}
 const customerBot=require('./customer-bot').createCustomerBot({
   db,call:tgCall,url:WA,queue,launchUrl:(id,page)=>keyboardLink(WA,page,id,E.BOT_TOKEN),
   customer:async from=>{
@@ -432,8 +455,13 @@ const customerBot=require('./customer-bot').createCustomerBot({
     const x=touchUser(from,true);
     if(!existing||x.bl||!x.started){
       delete x.bl;x.started=true;
-      if(SB)await sbPut('user:'+x.id,x);else saveLocal();
+      if(SB)await putUser(x);else saveLocal();
     }else if(x.t1!==previousTime)saveUser(x);
+  },
+  cashback:{
+    on:()=>!!cfgFull().cbOn,
+    bind:(id,payload)=>{if(!cfgFull().cbOn)return null;const by=CB.bind({users:db.users,id,payload});if(by)saveUser(db.users[id]);return by},
+    info:id=>cbInfo(db.users[id])
   },
   persist:async(id,next)=>{
     if(SB)return sbPut('inbox:'+id,next);
@@ -443,7 +471,7 @@ const customerBot=require('./customer-bot').createCustomerBot({
   }
 });
 function userDelivered(o,back){const x=db.users[o.uid];if(x){x.s=Math.max(0,x.s+(back?-o.total:o.total));saveUser(x)}}
-const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
+const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,cbe:o.cbe||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
 // ---- Xabar yuborish: admin botdagi mijozlarga matn / rasm / video yuboradi ----
 const os=require('os'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BCDIR=path.join(os.tmpdir(),'marakand-bc'),BC_MAX=48*1048576,BCF=new Map(),bc={job:null};
@@ -560,7 +588,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(u==='/api/my'){
       const tu=tgUser(req);if(!tu)return send(res,401,{error:'Telegram ichida oching'});
       const x=touchUser(tu);
-      return send(res,200,{me:{lang:customerBot.state(x.id).lang,id:x.id,fn:x.fn,ln:x.ln,un:x.un,n:x.n,s:x.s,ph:x.ph,ad:x.ad,first:DC.firstPct({cfg:cfgFull(),uid:x.id,phone:x.ph,orders:db.orders,users:db.users})},orders:db.orders.filter(o=>o.uid===x.id).slice(-30).reverse().map(pub)});
+      return send(res,200,{me:{lang:customerBot.state(x.id).lang,id:x.id,fn:x.fn,ln:x.ln,un:x.un,n:x.n,s:x.s,ph:x.ph,ad:x.ad,first:DC.firstPct({cfg:cfgFull(),uid:x.id,phone:x.ph,orders:db.orders,users:db.users}),cb:cbInfo(x)},orders:db.orders.filter(o=>o.uid===x.id).slice(-30).reverse().map(pub)});
     }
     if(u==='/api/admin/iiko-diag'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});const q=new URL(req.url,'http://x').searchParams.get('orders')||'';const ids=q?q.split(',').map(x=>x.trim()).filter(x=>/^[\w-]{8,64}$/.test(x)):db.orders.slice(-5).map(o=>o.ik&&o.ik.id).filter(Boolean);return send(res,200,await IK.diag(ids))}
     if(u==='/api/admin/bc'){if(!authed(req))return send(res,401,{error:'Ruxsat yoʻq'});return send(res,200,bcInfo())}
@@ -580,7 +608,7 @@ const server=http.createServer(async(req,res)=>{try{
         .sort((a,b)=>Number(!!b.unread)-Number(!!a.unread)||Math.max(b.last,b.t1)-Math.max(a.last,a.t1));
       return send(res,200,{total:users.length,users});
     }
-    if(u==='/api/admin/data')return authed(req)?send(res,200,{unread:Object.keys(db.inboxes).reduce((total,id)=>total+customerBot.summary(id).unread,0),menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
+    if(u==='/api/admin/data')return authed(req)?send(res,200,{unread:Object.keys(db.inboxes).reduce((total,id)=>total+customerBot.summary(id).unread,0),menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,cb:CB.totals(db.users),tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
@@ -645,13 +673,16 @@ const server=http.createServer(async(req,res)=>{try{
     if(req.headers['x-tg-launch']&&!tu)return send(res,401,{error:'Botda /start ni bosib menyuni yangilang.'});
     // Chegirma shu yerda (await'siz) hisoblanadi: bir vaqtda ikki buyurtma kelsa ham faqat bittasiga beriladi
     const dp=DC.firstPct({cfg:cfgFull(),uid:tu&&tu.id,phone,orders:db.orders,users:db.users}),disc=DC.amount(sub,dp);
+    // Keshbek ham shu yerda tekshiriladi: mijoz koʻrgan summa balansga mos kelmasa, buyurtma olinmaydi
+    const want=Math.max(0,Math.floor(+b.cbu)||0),cbu=want?(cf.cbOn&&tu?CB.usable(db.users[tu.id],sub-disc):0):0;
+    if(want!==cbu&&want)return send(res,409,{error:'Keshbek balansi oʻzgargan. Yangi summani tekshirib, qayta bosing.',nocb:1});
     if(+b.dp>0&&!dp)return send(res,409,{error:'Birinchi buyurtma chegirmasi bu raqamga qoʻllanmaydi. Yangi summani tekshirib, qayta bosing.',nofirst:1});
-    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),total:sub-disc+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
+    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:sub-disc-cbu+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
     L.push(now);ordT.set(ip,L);db.orders.push(o);
-    if(tu){const x=touchUser(tu,true);x.n++;x.ph=phone;x.ad=addr;x.t1=now;saveUser(x)}
+    if(tu){const x=touchUser(tu,true);x.n++;CB.spend(x,o);x.ph=phone;x.ad=addr;x.t1=now;saveUser(x)}
     if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
     await saveOrder(o).catch(e=>console.error('Buyurtmani saqlash xatosi:',e.message));
-    send(res,200,{id:o.id,total:o.total,sub:o.sub,fee:o.fee,disc:o.disc||0,dp:o.dp||0,km:o.km});
+    send(res,200,{id:o.id,total:o.total,sub:o.sub,fee:o.fee,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,km:o.km});
     tg(o).then(ok=>{o.tg=ok;return saveOrder(o)}).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message)).then(()=>{if(IK.orders)return iikoSend(o)});
     return;
   }

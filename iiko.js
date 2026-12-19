@@ -317,7 +317,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       t = { tg: await terminalGroup(), name: 'stolsiz', tables: [] };
     }
     const tbl = table ? { tableIds: [table.id] } : {};
-    const info = [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.disc > 0 && `CHEGIRMA ${o.dp}%: ${o.disc} soʻmni qoʻlda ayiring`, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ').slice(0, 480);
+    const info = [`Dostavka bot #${o.id}`, o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, o.disc > 0 && `CHEGIRMA ${o.dp}%: ${o.disc} soʻmni qoʻlda ayiring`, o.cbu > 0 && `KESHBEK: ${o.cbu} soʻmni qoʻlda ayiring`, o.fee ? `Yetkazish: ${o.fee} soʻm` : '', `Jami: ${o.total} soʻm (${o.pay || 'Naqd'})`].filter(Boolean).join(' | ').slice(0, 480);
     const items = (o.items || []).filter(i => i.id && i.q > 0).map((i, k) => ({
       type: 'Product', productId: String(i.id), amount: +i.q, price: +i.p,
       ...(i.sz ? { productSizeId: i.sz } : {}),
@@ -401,13 +401,15 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   const printable = s => String(s == null ? '' : s).replace(/[\u02BB\u02BC\u2018\u2019\u0060\u00B4]/g, "'");
   // Yetkazish haqi va jami summa izohga yozilmaydi: yetkazish xizmatini kassir buyurtmaga qoʻlda qoʻshadi,
   // jami summa esa iiko'da "Итого к оплате" da koʻrinadi.
-  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
+  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
   async function createDeliveryOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
     const org = await ensureOrg();
     const tg = await terminalGroup();
     const items = orderItems(o);
-    const discId = o.disc > 0 ? (D.id || await syncDiscount()) : '';
+    // Chegirma va keshbek kassaga bitta summa boʻlib boradi
+    const cut = (+o.disc || 0) + (+o.cbu || 0);
+    const discId = cut > 0 ? (D.id || await syncDiscount()) : '';
     // iiko telefonni +998901234567 koʻrinishida kutadi
     const phone = String(o.phone || '').replace(/[^\d+]/g, '');
     if (!/^\+?\d{8,40}$/.test(phone)) throw new Error('Dostavka uchun mijoz telefoni kerak');
@@ -429,7 +431,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     ];
     const send = order => call('/api/1/deliveries/create', { organizationId: org, terminalGroupId: tg, order }, 60000);
     const attempt = async withDisc => {
-      const body = { ...base, comment: orderInfo(o, withDisc).slice(0, 480), ...(withDisc ? { discountsInfo: { discounts: [{ type: 'RMS', discountTypeId: discId, sum: +o.disc }] } } : {}) };
+      const body = { ...base, comment: orderInfo(o, withDisc).slice(0, 480), ...(withDisc ? { discountsInfo: { discounts: [{ type: 'RMS', discountTypeId: discId, sum: cut }] } } : {}) };
       let j, last;
       for (const p of points) {
         try { j = await send(p ? { ...body, deliveryPoint: p } : body); break; }

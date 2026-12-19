@@ -170,3 +170,15 @@ test('without IIKO_DELIVERY_SERVICE the delivery is sent as pickup (Самовы
     assert.equal(o.deliveryPoint, undefined);
   } finally { m.restore(); }
 });
+
+test('cashback and first-order discount reach iiko as one exact sum', async () => {
+  for (const [o, sum] of [[{ ...order, cbu: 3000, total: 27000 }, 3000], [{ ...dOrder, cbu: 2000, total: 23000 }, 7000]]) {
+    const m = mockFetch(p => [200, p === '/api/1/discounts' ? DISC : ok]);
+    try {
+      await createIiko({ env: dEnv, log: silent }).createOrder(o);
+      const [s] = sentOrders(m);
+      assert.equal(s.discountsInfo.discounts[0].sum, sum);
+      assert.match(s.comment, new RegExp(`Keshbek ${o.cbu} so'm ayirildi`));
+    } finally { m.restore(); }
+  }
+});
