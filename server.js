@@ -462,6 +462,8 @@ const customerBot=require('./customer-bot').createCustomerBot({
   cashback:{
     on:id=>!!cbCfg(db.users[id]).cbOn,
     bind:(id,payload)=>{if(!cbCfg(db.users[id]).cbOn)return null;const by=CB.bind({users:db.users,orders:db.orders,id,payload});if(by)saveUser(db.users[id]);return by},
+    // 20% vaʼdasi faqat chegirma haqiqatan tegadigan mijozga yoziladi (raqami eski mijozniki boʻlsa — yoʻq)
+    gift:id=>DC.firstPct({cfg:cfgFull(),uid:id,phone:(db.users[id]||{}).ph,orders:db.orders,users:db.users}),
     info:id=>cbInfo(db.users[id])
   },
   persist:async(id,next)=>{
