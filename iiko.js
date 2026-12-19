@@ -401,7 +401,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   const printable = s => String(s == null ? '' : s).replace(/[\u02BB\u02BC\u2018\u2019\u0060\u00B4]/g, "'");
   // Yetkazish haqi va jami summa izohga yozilmaydi: yetkazish xizmatini kassir buyurtmaga qoʻlda qoʻshadi,
   // jami summa esa iiko'da "Итого к оплате" da koʻrinadi.
-  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
+  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.pk && "OLIB KETISH, dostavka xizmati qo'shilmasin", o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
   async function createDeliveryOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
     const org = await ensureOrg();
@@ -413,7 +413,8 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     // iiko telefonni +998901234567 koʻrinishida kutadi
     const phone = String(o.phone || '').replace(/[^\d+]/g, '');
     if (!/^\+?\d{8,40}$/.test(phone)) throw new Error('Dostavka uchun mijoz telefoni kerak');
-    const service = PICKUP ? 'DeliveryByClient' : 'DeliveryByCourier';
+    const pickup = PICKUP || !!o.pk;
+    const service = pickup ? 'DeliveryByClient' : 'DeliveryByCourier';
     const base = {
       externalNumber: String(o.id).slice(0, 50),
       phone: phone.startsWith('+') ? phone : '+' + phone,
@@ -425,7 +426,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
     const coords = o.lat != null && o.lng != null ? { coordinates: { latitude: +o.lat, longitude: +o.lng } } : {};
     const note = String(o.addr || '').slice(0, 500);
     // Kuryer uchun manzil: avval koordinata + izoh, iiko rad etsa — matnli (legacy) manzil bilan qayta
-    const points = PICKUP ? [null] : [
+    const points = pickup ? [null] : [
       { ...coords, comment: note },
       { ...coords, comment: note, address: { type: 'legacy', street: { name: (note || 'Manzil izohda').slice(0, 60), city: '' }, house: '-' } },
     ];
@@ -442,7 +443,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
         }
       }
       if (!j) throw last;
-      const res = { kind: 'delivery', service, section: PICKUP ? 'Самовывоз' : 'Доставка', table: '', discounted: withDisc, orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
+      const res = { kind: 'delivery', service, section: pickup ? 'Самовывоз' : 'Доставка', table: '', discounted: withDisc, orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
       const ci = j.orderInfo && j.orderInfo.creationStatus;
       if (ci === 'Error') { const x = j.orderInfo.errorInfo || {}; throw Object.assign(new Error(short(x.message || x.description || 'iiko Error')), res, { rejected: true }); }
       if (ci !== 'Success' && res.correlationId) {

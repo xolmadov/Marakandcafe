@@ -176,18 +176,18 @@ async function upload(file){
 /* ---- koʻrinishlar ---- */
 const LGN={acc:'Qabul qildi',cook:'Tayyorlashni boshladi',rdy:'Tayyor qildi',cl:'Kuryer qabul qildi',way:'Yoʻlga chiqdi',dl:'Yetkazdi',cx:'Bekor qildi'},RTN={a:'admin chati',c:'kuryer chati',p:'panel'};
 const hmT=t=>new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'});
-const lab=o=>o.st===1?((o.log||[]).some(e=>e.k==='rdy')?'Tayyor':(o.log||[]).some(e=>e.k==='cook')?'Tayyorlanmoqda':'Qabul qilindi'):ST[o.st];
+const lab=o=>o.pk&&o.st===3?'Olib ketildi':o.st===1?((o.log||[]).some(e=>e.k==='rdy')?'Tayyor':(o.log||[]).some(e=>e.k==='cook')?'Tayyorlanmoqda':'Qabul qilindi'):ST[o.st];
 const tl=o=>(o.log||[]).filter(e=>LGN[e.k]).map(e=>`<div class="tl"><span>${LGN[e.k]}:</span><b>${esc(e.by||'')}</b><i>(${RTN[e.r]||''})</i><em>${hmT(e.t)}</em></div>`).join('');
 function orderActions(o){
   if(o.st>=3)return '';
   const log=o.log||[],has=k=>log.some(e=>e.k===k);
   const [action,label]=o.st===0?['acc','Qabul qilish']:o.st===2?['dl','Yetkazildi']:
-    has('rdy')?['way','Yoʻlga chiqdi']:has('cook')?['rdy','Tayyor']:['cook','Tayyorlanmoqda'];
+    has('rdy')?o.pk?['dl','Mijoz olib ketdi']:['way','Yoʻlga chiqdi']:has('cook')?['rdy','Tayyor']:['cook','Tayyorlanmoqda'];
   const button=(k,text,style)=>`<button class="btn ${style}" data-a="status" data-i="${o.id}" data-action="${k}" data-version="${log.length}">${text}</button>`;
   return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${button(action,label,'p')}${o.st<2?button('cx','Bekor qilish','d'):''}</div>`;
 }
 const ordV=(arch)=>[...D.orders].filter(o=>arch?o.st>=3:o.st<3).reverse().map(o=>`<div class="box ${o.st===0?'n0':''}"><div class="r"><b>#${o.id}</b><span class="bd">${new Date(o.t).toLocaleString('ru-RU')}</span></div>
-<p style="margin:6px 0"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.uid?` · <a href="tg://user?id=${+o.uid}">Telegram</a>`:''}<br>${esc(o.addr)}${o.lat!=null?` · <a href="https://yandex.uz/maps/?pt=${+o.lng},${+o.lat}&z=17&l=map" target="_blank" rel="noopener">Xaritada ochish</a>`:''}${o.note?`<br><i>${esc(o.note)}</i>`:''}</p>
+<p style="margin:6px 0"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.uid?` · <a href="tg://user?id=${+o.uid}">Telegram</a>`:''}<br>${o.pk?'<b>OLIB KETISH</b> · mijoz kafega keladi':esc(o.addr)}${o.lat!=null?` · <a href="https://yandex.uz/maps/?pt=${+o.lng},${+o.lat}&z=17&l=map" target="_blank" rel="noopener">Xaritada ochish</a>`:''}${o.note?`<br><i>${esc(o.note)}</i>`:''}</p>
 ${o.items.map(i=>`<div class="r"><span>${esc(i.n)} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}
 ${o.disc?`<div class="r"><span>Birinchi buyurtma chegirmasi ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r"><span>Keshbek ishlatildi</span><span>−${fmt(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?' ('+o.km+' km)':''}${o.es||o.ax?' · taxminiy':''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r" style="margin:8px 0"><b>Jami · ${esc(o.pay)}</b><b>${fmt(o.total)}</b></div>
 <div class="r"><span class="bd s${o.st}">${lab(o)}</span>
@@ -280,6 +280,9 @@ const setV=()=>{const g=D.tg,s=D.settings||{},ok=(c,t)=>`<span class="bd ${c?'s3
 <div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div>
 <div class="hint" style="margin:16px 0 6px"><b>Sinab koʻrish.</b> Manzil yozing: sayt shu manzilni qanday topishi, masofa va narxni koʻrasiz (avval «Saqlash» ni bosing).</div>
 <div class="r" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><input id="qa" placeholder="Manzil yoki koordinata: 40.8945, 72.2524" style="flex:1;min-width:220px"><button class="btn" data-a="qtest">Narxni sinab koʻrish</button></div><div id="qtr" class="hint" style="margin-top:8px"></div></div>
+<div class="box"><b>Olib ketish</b><div class="hint" style="margin:3px 0 12px">Yoqilsa, mijoz buyurtma berishda «Yetkazib berish» yoki «Olib ketish»ni tanlaydi. Olib ketishda manzil soʻralmaydi va yetkazish narxi qoʻshilmaydi. Taom «Tayyor» boʻlganda mijozga bot xabar yuboradi.</div>
+<label class="chk"><input type="checkbox" data-p="settings.pkOn" ${s.pkOn?'checked':''}> Olib ketishni yoqish</label>
+<div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div></div>
 <div class="box"><b>Minimal buyurtma</b><div class="hint" style="margin:3px 0 12px">Yoqilsa, savatdagi taomlar summasi shu miqdordan kam boʻlsa mijoz buyurtma bera olmaydi va yana qancha qoʻshish kerakligi koʻrsatiladi (yetkazish narxi hisobga olinmaydi). Oʻchirilsa, cheklov yoʻq.</div>
 <label class="chk" style="margin-bottom:12px"><input type="checkbox" data-p="settings.minOn" ${s.minOn?'checked':''}> Minimal buyurtma summasini yoqish</label>
 <div><label class="l">Minimal summa (soʻm)</label><input type="number" inputmode="numeric" data-p="settings.minSum" value="${s.minSum}"></div>

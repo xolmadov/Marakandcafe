@@ -29,18 +29,18 @@ const seedSlides=[
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
 const hours=require('./hours');
-const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,minOn:0,minSum:0,firstOn:0,firstPct:20,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
 const DC=require('./discount'),CB=require('./cashback');
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const cleanSettings=s=>{s=s||{};return{
   scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
-  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
-const cfgPub=()=>{const c=cfgFull();return{ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
+const cfgPub=()=>{const c=cfgFull();return{ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,pkOn:c.pkOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
 const UA='MarakandCafe/1.0',OSRM=(E.OSRM_URL||'https://router.project-osrm.org').replace(/\/+$/,''),YGEO=E.YANDEX_GEO_URL||'https://geocode-maps.yandex.ru/1.x/',NOM=(E.NOMINATIM_URL||'https://nominatim.openstreetmap.org').replace(/\/+$/,''),MAXKM=+E.DELIVERY_MAX_KM||60;
 const rad=x=>x*Math.PI/180,hav=(a,b,c,d)=>{const x=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(x))};
@@ -228,7 +228,7 @@ async function tgCall(method,body){
   const j=await r.json().catch(()=>({}));if(!j.ok){const e=new Error(j.description||'HTTP '+r.status);e.telegramRejected=j.ok===false;e.retry=(j.parameters||{}).retry_after;throw e}return j.result}
 const SN=['Yangi','Tayyorlanmoqda','Yoʻlda','Yetkazildi','Bekor qilindi'],SE=['🆕','🍳','🛵','✅','❌'];
 const kst=o=>{const L=o.log||[];return L.some(e=>e.k==='rdy')?3:L.some(e=>e.k==='cook')?2:o.st>=1?1:0}; // oshxona: 1 qabul, 2 tayyorlanmoqda, 3 tayyor
-const lab=o=>o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][kst(o)]:SN[o.st];
+const lab=o=>o.pk&&o.st===3?'Olib ketildi':o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][kst(o)]:SN[o.st];
 const emo=o=>o.st===1?['','📝','🍳','🍽'][kst(o)]:SE[o.st];
 const tm=t=>new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'});
 const nm=u=>cl([u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||'ID '+u.id,60);
@@ -236,11 +236,11 @@ const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',coo
 // Buyurtma xabari: ma'lumot + kim nima qilgani (tugmalar tepasida)
 function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
-  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n📍 ${h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
+  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n${o.pk?'🏃 <b>OLIB KETISH</b> (mijoz kafega keladi)':'📍 '+h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
   if(DC.off(o)&&o.ik&&o.ik.st==='ok'&&!o.ik.dc)t+=`\n⚠️ <b>Chegirma kassaga oʻtmadi:</b> kassir ${DC.off(o).toLocaleString('ru-RU')} soʻmni qoʻlda ayirsin`;
   if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.dv?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||'Доставка'))}</b> (kassada «Доставка» → Неподтв.)`:o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
-  if(L.length)t+='\n━━━━━━━━\n'+L.map(e=>`${LG[e.k]}: <b>${h(e.by||'')}</b>${RT[e.r]||''} · ${tm(e.t)}`).join('\n');
+  if(L.length)t+='\n━━━━━━━━\n'+L.map(e=>`${o.pk&&e.k==='dl'?'📦 Mijozga topshirdi':LG[e.k]}: <b>${h(e.by||'')}</b>${RT[e.r]||''} · ${tm(e.t)}`).join('\n');
   return t}
 const btn=(t,k,o)=>({text:t,callback_data:`o|${o.id}|${k}`});
 // role: 'a' = admin chati, 'c' = kuryerlar chati. Har bosilgandan keyin keyingi tugma chiqadi.
@@ -250,6 +250,7 @@ function kb(o,role){
     if(o.st===0)r=[[btn('Qabul qilish','acc',o),btn('Bekor qilish','cx',o)]];
     else if(o.st===1&&kst(o)===1)r=[[btn('Tayyorlanmoqda','cook',o)],[btn('Bekor qilish','cx',o)]];
     else if(o.st===1&&kst(o)===2)r=[[btn('Tayyor','rdy',o)],[btn('Bekor qilish','cx',o)]];
+    else if(o.pk&&o.st===1)r=[[btn('Mijoz olib ketdi','dl',o)],[btn('Bekor qilish','cx',o)]];
     if(o.ik&&o.ik.st==='err'&&o.st<3)r.push([btn('🔁 Kassaga qayta yuborish','ik',o)]);
   }else{
     if(o.st===1)r=[[o.cr?btn('Yoʻlda','way',o):btn('Qabul qilish','cl',o)]];
@@ -275,11 +276,14 @@ const renderChats=o=>queue(o.id,async()=>{
     const m=o.m&&o.m[role];
     try{
       if(m)await tgCall('editMessageText',{chat_id:m.c,message_id:m.i,text:msgText(o),parse_mode:'HTML',disable_web_page_preview:true,reply_markup:kb(o,role)});
-      else if(role==='c'&&CH_C&&o.st===1&&kst(o)===3)await tgSend(o,'c');
+      else if(role==='c'&&CH_C&&!o.pk&&o.st===1&&kst(o)===3)await tgSend(o,'c');
     }catch(e){if(!/not modified/i.test(e.message))console.error(`Telegram (${role}) xabarini yangilash xatosi:`,e.message)}
   }
   await saveOrder(o).catch(()=>{});
 });
+const PKM={
+  rdy:(o,ru)=>ru?`Ваш заказ №${o.id} готов. Можно забирать: ${h(cfgFull().address)}.`:`Buyurtmangiz #${o.id} tayyor. Olib ketishingiz mumkin: ${h(cfgFull().address)}.`,
+  dl:(o,ru)=>ru?`Ваш заказ №${o.id} выдан. Приятного аппетита!`:`Buyurtmangiz #${o.id} topshirildi. Yoqimli ishtaha!`};
 const DM={
   acc:o=>`Buyurtmangiz #${o.id} qabul qilindi.`,
   cook:o=>`Buyurtmangiz #${o.id} tayyorlanmoqda.`,
@@ -295,7 +299,7 @@ async function notifyUser(o,k){
   const x=db.users[o.uid],n=v=>v.toLocaleString('ru-RU');let extra='';
   if(k==='dl'&&o.cbe)extra=ru?`\n\n💰 Кешбэк +${n(o.cbe)} сум. Ваш баланс: <b>${n(CB.balance(x))} сум</b>.`:`\n\n💰 Keshbek +${n(o.cbe)} soʻm. Balansingiz: <b>${n(CB.balance(x))} soʻm</b>.`;
   if(k==='cx'&&o.cbu)extra=ru?`\n\nКешбэк ${n(o.cbu)} сум возвращён на баланс.`:`\n\n${n(o.cbu)} soʻm keshbek balansingizga qaytarildi.`;
-  try{await tgCall('sendMessage',{chat_id:o.uid,text:(ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o))+extra,parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
+  try{await tgCall('sendMessage',{chat_id:o.uid,text:(o.pk&&PKM[k]?PKM[k](o,ru):ru?'Ваш заказ №'+o.id+' '+states[k]+'.':DM[k](o))+extra,parse_mode:'HTML',...(WA?{reply_markup:{inline_keyboard:[[{text:ru?'Отследить заказ':'Buyurtmani kuzatish',web_app:{url:WA+'/?open=orders&lang='+(ru?'ru':'uz')}}]]}}:{})})}
   catch(e){/* foydalanuvchi botni ishga tushirmagan boʻlishi mumkin */}
 }
 const KST={acc:1,way:2,dl:3,cx:4};
@@ -309,6 +313,7 @@ function transition(o,k,by){
     else if(k==='cx'){if(cur>1)return bad('Yoʻlga chiqqan buyurtmani bekor qilib boʻlmaydi')}
     else if(k==='cook'){if(cur!==1)return bad('Avval buyurtmani qabul qiling');if(kst(o)>1)return bad('Allaqachon tayyorlanmoqda')}
     else if(k==='rdy'){if(cur!==1||kst(o)<2)return bad('Avval "Tayyorlanmoqda" tugmasini bosing');if(kst(o)>2)return bad('Allaqachon tayyor')}
+    else if(k==='dl'&&o.pk){if(cur!==1||kst(o)<3)return bad('Avval "Tayyor" tugmasini bosing')}
     else return bad('Bu tugma oshxona (operator) chati uchun emas');
   }else{
     const who=o.cr&&o.cr.id!==by.id;
@@ -329,10 +334,10 @@ function transition(o,k,by){
 }
 // Panel va Telegram bir xil ketma-ketlikdan foydalanadi.
 function panelAction(o,k){
-  if(['acc','cook','rdy','cx'].includes(k))
+  if(['acc','cook','rdy','cx'].includes(k)||(o.pk&&k==='dl'))
     return transition(o,k,{r:'p',id:0,name:'Admin'});
   // Panel kuryer nomidan buyurtmani oʻziga biriktirmaydi.
-  if((k==='way'&&o.st===1&&kst(o)===3)||(k==='dl'&&o.st===2)){
+  if((k==='way'&&!o.pk&&o.st===1&&kst(o)===3)||(k==='dl'&&o.st===2)){
     const t=Date.now();
     (o.log||(o.log=[])).push({k,t,by:'Admin',uid:0,r:'p'});
     o.st=KST[k];o.done=k==='dl'?t:null;
@@ -474,7 +479,7 @@ const customerBot=require('./customer-bot').createCustomerBot({
   }
 });
 function userDelivered(o,back){const x=db.users[o.uid];if(x){x.s=Math.max(0,x.s+(back?-o.total:o.total));saveUser(x)}}
-const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,cbe:o.cbe||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
+const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,pk:o.pk||0,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,cbe:o.cbe||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
 // ---- Xabar yuborish: admin botdagi mijozlarga matn / rasm / video yuboradi ----
 const os=require('os'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BCDIR=path.join(os.tmpdir(),'marakand-bc'),BC_MAX=48*1048576,BCF=new Map(),bc={job:null};
@@ -662,14 +667,15 @@ const server=http.createServer(async(req,res)=>{try{
     const items=[],gone=[];let total=0;
     for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=menuSrc().find(x=>String(x.id)===String(it.id)&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({...(IK.on?{id:String(m.id),...(m.sz?{sz:m.sz}:{})}:{}),n:m.n,q,p:m.p});total+=m.p*q}}
     if(gone.length)return send(res,400,{error:'Hozir tugagan: '+gone.join(', ')+'. Ularni savatdan olib tashlang'});
-    const name=cl(b.name,60),addr=cl(b.addr,260)||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
+    const pk=b.pk?1:0;if(pk&&!cfgFull().pkOn)return send(res,400,{error:'Olib ketish hozir ishlamaydi. Yetkazib berishni tanlang'});
+    const name=cl(b.name,60),addr=pk?'Olib ketish · '+cfgFull().address:cl(b.addr,260)||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
     if(!items.length)return send(res,400,{error:'Savat boʻsh yoki taomlar mavjud emas'});
     if(!name)return send(res,400,{error:'Ismingizni kiriting'});
     if(!phone)return send(res,400,{error:'Telefon raqamini toʻliq kiriting: +998 XX XXX XX XX'});
-    const la=b.lat==null||b.lat===''?NaN:+b.lat,lo=b.lng==null||b.lng===''?NaN:+b.lng,geo=Number.isFinite(la)&&Number.isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180;
-    if(!geo)return send(res,400,{error:'Yetkazish manzilini xaritadan tanlang'});
+    const la=b.lat==null||b.lat===''?NaN:+b.lat,lo=b.lng==null||b.lng===''?NaN:+b.lng,geo=!pk&&Number.isFinite(la)&&Number.isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180;
+    if(!geo&&!pk)return send(res,400,{error:'Yetkazish manzilini xaritadan tanlang'});
     const cf=cfgFull(),me=minErr(total,cf);if(me)return send(res,400,{error:me});
-    let dq={fee:0,km:0};if(cf.delOn){try{dq=await quote(b)}catch(e){return send(res,400,{error:e.message})}}
+    let dq={fee:0,km:0};if(cf.delOn&&!pk){try{dq=await quote(b)}catch(e){return send(res,400,{error:e.message})}}
     if(rejectClosed())return; // Yetkazish hisoblanayotganda kafe yopilishi mumkin.
     const sub=total,fee=dq.fee||0,gp=dq.lat!=null?{lat:dq.lat,lng:dq.lng}:geo?{lat:+la.toFixed(6),lng:+lo.toFixed(6)}:null;
     const tu=tgUser(req);
@@ -680,9 +686,9 @@ const server=http.createServer(async(req,res)=>{try{
     const want=Math.max(0,Math.floor(+b.cbu)||0),cbu=want?(tu&&CB.enabled(cf,db.users[tu.id])?CB.usable(db.users[tu.id],sub-disc):0):0;
     if(want!==cbu&&want)return send(res,409,{error:'Keshbek balansi oʻzgargan. Yangi summani tekshirib, qayta bosing.',nocb:1});
     if(+b.dp>0&&!dp)return send(res,409,{error:'Birinchi buyurtma chegirmasi bu raqamga qoʻllanmaydi. Yangi summani tekshirib, qayta bosing.',nofirst:1});
-    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:sub-disc-cbu+fee,st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
+    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:'Naqd',items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:sub-disc-cbu+fee,...(pk?{pk}:{}),st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
     L.push(now);ordT.set(ip,L);db.orders.push(o);
-    if(tu){const x=touchUser(tu,true);x.n++;CB.spend(x,o);x.ph=phone;x.ad=addr;x.t1=now;saveUser(x)}
+    if(tu){const x=touchUser(tu,true);x.n++;CB.spend(x,o);x.ph=phone;if(!pk)x.ad=addr;x.t1=now;saveUser(x)}
     if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
     await saveOrder(o).catch(e=>console.error('Buyurtmani saqlash xatosi:',e.message));
     send(res,200,{id:o.id,total:o.total,sub:o.sub,fee:o.fee,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,km:o.km});
@@ -718,7 +724,7 @@ const server=http.createServer(async(req,res)=>{try{
       if(o.log.length===previous.log.length+1)Object.assign(o,previous);
       return fail(res,e);
     }
-    if(b.action==='dl'&&o.uid)userDelivered(o);
+    if(b.action==='dl'&&o.uid&&!o.pk)userDelivered(o); // olib ketishda transition() ning oʻzi hisoblagan
     await after(o,b.action,true);
     return send(res,200,{ok:1});
   }
