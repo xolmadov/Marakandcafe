@@ -445,7 +445,7 @@ function touchUser(u,noSave){
 function cbInfo(x){
   const c=cfgFull();if(!c.cbOn||!x)return null;
   const dn=x.dn||0;
-  return{b:CB.balance(x),pct:CB.pctFor(c,dn),left:Math.max(0,c.cbLim-dn),p1:c.cbPct1,p2:c.cbPct2,ref:c.cbRef,lim:c.cbLim,rn:x.rn||0,rs:x.rs||0,link:BOT.un?`https://t.me/${BOT.un}?start=${CB.code(x.id)}`:''};
+  return{b:CB.balance(x),pct:CB.pctFor(c,dn),left:Math.max(0,c.cbLim-dn),p1:c.cbPct1,p2:c.cbPct2,ref:c.cbRef,lim:c.cbLim,rn:x.rn||0,rs:x.rs||0,first:c.firstOn?c.firstPct:0,link:BOT.un?`https://t.me/${BOT.un}?start=${CB.code(x.id)}`:''};
 }
 const customerBot=require('./customer-bot').createCustomerBot({
   db,call:tgCall,url:WA,queue,launchUrl:(id,page)=>keyboardLink(WA,page,id,E.BOT_TOKEN),
@@ -460,7 +460,7 @@ const customerBot=require('./customer-bot').createCustomerBot({
   },
   cashback:{
     on:()=>!!cfgFull().cbOn,
-    bind:(id,payload)=>{if(!cfgFull().cbOn)return null;const by=CB.bind({users:db.users,id,payload});if(by)saveUser(db.users[id]);return by},
+    bind:(id,payload)=>{if(!cfgFull().cbOn)return null;const by=CB.bind({users:db.users,orders:db.orders,id,payload});if(by)saveUser(db.users[id]);return by},
     info:id=>cbInfo(db.users[id])
   },
   persist:async(id,next)=>{

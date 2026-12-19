@@ -6,10 +6,10 @@
 // Mijoz (db.users): cb — balans, dn — yetkazilgan buyurtmalar, ref — kim taklif qilgan, rn — kelgan doʻstlar, rs — doʻstlardan yigʻilgan
 // Buyurtma: cbu — ishlatilgan, cbe — mijozga yozilgan, cbr — taklif qilganga yozilgan, cbd/cbx — hisoblandi/qaytarildi belgisi
 const { net } = require('./discount');
-const STEP = 100; // naqd toʻlovda qaytim qulay boʻlishi uchun keshbek 100 soʻmga karrali ishlatiladi
+const STEP = 100; // keshbek 100 soʻmgacha yaxlitlanadi: balansda ishlatib boʻlmaydigan tiyin qolmaydi
 const digits = p => String(p || '').replace(/\D/g, '');
 const balance = x => Math.max(0, Math.floor((x && +x.cb) || 0));
-const part = (sum, pct) => Math.max(0, Math.floor(sum * (+pct || 0) / 100));
+const part = (sum, pct) => Math.max(0, Math.round(sum * (+pct || 0) / 100 / STEP) * STEP);
 
 const pctFor = (cfg, delivered) => (delivered < cfg.cbLim ? cfg.cbPct1 : cfg.cbPct2);
 const usable = (x, payable) => Math.max(0, Math.floor(Math.min(balance(x), payable) / STEP) * STEP);
@@ -22,9 +22,10 @@ function parse(c) {
 }
 
 // Taklifni bogʻlash: faqat hali buyurtma bermagan mijoz, bir marta, oʻzini oʻzi emas
-function bind({ users, id, payload }) {
+function bind({ users, orders = [], id, payload }) {
   const x = users[id], by = users[parse(payload)];
-  if (!x || !by || String(by.id) === String(id) || x.ref || x.n > 0 || x.s > 0) return null;
+  if (!x || !by || String(by.id) === String(id) || x.ref || x.s > 0) return null;
+  if (orders.some(o => o.st !== 4 && String(o.uid) === String(id))) return null; // bekor qilingani hisob emas
   if (String(by.ref || '') === String(id)) return null; // ikki kishi bir-birini taklif qila olmaydi
   x.ref = by.id;
   return by;

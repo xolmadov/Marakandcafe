@@ -60,7 +60,7 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl, 
       const [menu,history,language,feedback]=[0,1,2,3].map(index=>Object.values(labels).some(row=>row[index]===text));
       const n=v=>v.toLocaleString('ru-RU');
       if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)){
-        const by=cashback?.bind(id,text.split(/\s+/)[1]);
+        const by=cashback?.bind(id,text.split(/\s+/)[1]),gift=cashback?.info(id)?.first;
         const name=from.first_name?.trim()||from.username?.trim();
         const hello=ru?'Здравствуйте':'Assalomu alaykum';
         const welcome=ru?'Добро пожаловать в бот Marakand Cafe!':'Marakand Cafe botiga xush kelibsiz!';
@@ -68,17 +68,17 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl, 
         return call('sendMessage',{chat_id:id,text:greeting,
           entities:[{type:'blockquote',offset:0,length:greeting.length}],
           reply_markup:keyboard(lang,id)}).then(async sent=>{
-            if(by)await say(ru?`Вас пригласил(а) ${by.fn||'друг'}. С каждого доставленного заказа вам будет начисляться кешбэк.`:`Sizni ${by.fn||'doʻstingiz'} taklif qildi. Har bir yetkazilgan buyurtmadan sizga keshbek yigʻiladi.`);
+            if(by)await say(ru?`Вас пригласил(а) ${by.fn||'друг'}. ${gift?`На первый заказ у вас скидка ${gift}%. `:''}С каждого заказа копится кешбэк.`:`Sizni ${by.fn||'doʻstingiz'} taklif qildi. ${gift?`Birinchi buyurtmangizga ${gift}% chegirma bor. `:''}Har bir buyurtmadan keshbek yigʻiladi.`);
             return sent;
           });
       }
       if(['💰 Keshbek va doʻstlar','💰 Кешбэк и друзья'].includes(text)){
         const c=cashback?.info(id);
         if(!c)return say(ru?'Кешбэк сейчас не действует.':'Keshbek hozir ishlamayapti.');
-        const share=ru?'Заказывай еду из Marakand в Telegram, с каждого заказа копится кешбэк':'Marakand taomlariga Telegramdan buyurtma bering, har bir buyurtmadan keshbek yigʻiladi';
+        const share=ru?`Заказывай из Marakand в Telegram${c.first?`: на первый заказ скидка ${c.first}%`:', с каждого заказа копится кешбэк'}`:`Marakand taomlariga shu botdan buyurtma bering${c.first?`: birinchi buyurtmangizga ${c.first}% chegirma`:', har bir buyurtmadan keshbek yigʻiladi'}`;
         return say(ru
-          ?`💰 Ваш баланс: ${n(c.b)} сум\n\nС первых ${c.lim} заказов возвращаем ${c.p1}%, дальше ${c.p2}%. Накопленное можно потратить при заказе.\n\n👥 Пригласите друга: с его первых ${c.lim} заказов вам ${c.ref}%.\nДрузей с заказом: ${c.rn}, получено от них: ${n(c.rs)} сум\n\nВаша ссылка:\n${c.link}`
-          :`💰 Balansingiz: ${n(c.b)} soʻm\n\nDastlabki ${c.lim} ta buyurtmadan ${c.p1}%, keyingilaridan ${c.p2}% qaytadi. Yigʻilgan keshbekni buyurtma berishda ishlatasiz.\n\n👥 Doʻstingizni taklif qiling: uning dastlabki ${c.lim} ta buyurtmasidan sizga ${c.ref}%.\nBuyurtma bergan doʻstlar: ${c.rn}, ulardan yigʻildi: ${n(c.rs)} soʻm\n\nHavolangiz:\n${c.link}`,
+          ?`💰 Ваш баланс: ${n(c.b)} сум\n\nС первых ${c.lim} заказов возвращаем ${c.p1}%, дальше ${c.p2}%. Накопленное можно потратить при заказе.\n\n👥 Пригласите друга: с каждого из его первых ${c.lim} заказов вам ${c.ref}% (с заказа на 80 000 сум это ${n(800*c.ref)} сум).\nДрузей с заказом: ${c.rn}, получено от них: ${n(c.rs)} сум\n\nВаша ссылка:\n${c.link}`
+          :`💰 Balansingiz: ${n(c.b)} soʻm\n\nDastlabki ${c.lim} ta buyurtmadan ${c.p1}%, keyingilaridan ${c.p2}% qaytadi. Yigʻilgan keshbekni buyurtma berishda ishlatasiz.\n\n👥 Doʻstingizni taklif qiling: uning dastlabki ${c.lim} ta buyurtmasining har biridan sizga ${c.ref}% (80 000 soʻmlik buyurtmadan ${n(800*c.ref)} soʻm).\nBuyurtma bergan doʻstlar: ${c.rn}, ulardan yigʻildi: ${n(c.rs)} soʻm\n\nHavolangiz:\n${c.link}`,
           c.link?{inline_keyboard:[[{text:ru?'Отправить другу':'Doʻstga yuborish',url:'https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent(share)}]]}:undefined);
       }
       if(menu||history||['Menyuni ochish','Открыть меню','Buyurtmalarim','Мои заказы'].includes(text)){

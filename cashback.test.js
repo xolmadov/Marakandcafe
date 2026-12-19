@@ -40,13 +40,18 @@ test('inviter earns 1% from the first three orders of a friend only', () => {
 });
 test('no bonus for yourself, an existing customer, a second inviter or a known phone', () => {
   const users = { 1: user(1), 2: user(2, { ph: '+998 90 111 11 11' }), 3: user(3), 4: user(4, { n: 1 }) };
+  const orders = [{ uid: 4, st: 0 }];
   assert.equal(C.bind({ users, id: 1, payload: C.code(1) }), null);
-  assert.equal(C.bind({ users, id: 4, payload: C.code(2) }), null);
+  assert.equal(C.bind({ users, orders, id: 4, payload: C.code(2) }), null);
+  assert.equal(C.bind({ users: { 4: user(4, { n: 1 }), 3: user(3) }, orders: [{ uid: 4, st: 4 }], id: 4, payload: C.code(3) }).id, 3);
   assert.equal(C.bind({ users, id: 1, payload: 'zzz' }), null);
   C.bind({ users, id: 1, payload: C.code(2) });
   assert.equal(C.bind({ users, id: 1, payload: C.code(3) }), null);
   assert.equal(C.bind({ users, id: 2, payload: C.code(1) }), null);
   C.settle({ cfg, users, o: order() });
   assert.equal(users[2].cb, undefined);
+});
+test('earned sums are rounded to 100, so nothing unusable stays on the balance', () => {
+  assert.deepEqual([60800, 79000, 3000, 25400].map(s => C.part(s, 1)), [600, 800, 0, 300]);
 });
 test('code round trip', () => { for (const id of [7, 6049318651]) assert.equal(C.parse(C.code(id)), id); });

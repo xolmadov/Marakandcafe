@@ -387,6 +387,7 @@ body{padding-bottom:var(--dockh)}
 .receipt{padding:20px 0 24px}.receiptHead b{display:block;color:var(--cr);font-size:18px}.receiptHead small{display:block;margin-top:4px}.orderState{font-size:13px;color:var(--mut)}.orderState.current{color:var(--y)}
 .receiptItems{padding:12px 0}.receiptItems>div{padding:4px 0;line-height:1.4}.receiptItems small{white-space:nowrap}.receiptTotal{padding-top:14px}.profileEmpty{padding:32px 0}
 /* keshbek */
+.cbbar{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:13px 16px;border-radius:16px;background:#16353c;color:var(--cr);font:600 14px/1.35 var(--sans);text-align:left}.cbbar[hidden]{display:none}.cbbar b{color:var(--y);font-weight:750;flex:none}
 .ckw label.cbk{display:flex;align-items:center;gap:13px;margin:14px 0 0;padding:14px;border-radius:16px;background:#16353c;cursor:pointer}.ckw label.cbk[hidden]{display:none}
 .cbk input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--y)}.cbk b{display:block;color:#fff;font:700 15px/1.35 var(--sans)}.cbk small{display:block;margin-top:2px;color:var(--mut);font:500 13px/1.45 var(--sans)}
 .cbx{margin:0 0 26px;padding:20px;border-radius:20px;background:#16353c;font-family:var(--sans)}.cbx>span{color:var(--mut);font-size:14px}.cbx>strong{display:block;margin:4px 0 8px;color:var(--y);font:800 32px/1.15 var(--sans)}
@@ -398,7 +399,7 @@ body{padding-bottom:var(--dockh)}
 <nav class="nav"><a href="#menu">Menyu</a><a href="#gallery">Galereya</a><a href="#about">Biz haqimizda</a><a href="#contact">Aloqa</a></nav>
 <button class="cb" id="cbtn">Savat <span id="ct">0 soʻm</span><b id="cn">0</b></button></div></header>
 <section class="hero" id="top"><div id="slides"></div><button class="arr l" id="pv" aria-label="Oldingi">‹</button><button class="arr r" id="nx" aria-label="Keyingi">›</button><div class="dots" id="dots"></div><div class="cnt" id="cnt"></div></section>
-<section class="sec" id="menu"><div class="w"><div id="menuNotice" class="orderNotice" role="status" hidden></div><div class="menu-tools"><div class="sr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" aria-label="Taom yoki kategoriya qidirish" placeholder="Taom yoki kategoriya qidirish" autocomplete="off"></div><div class="cats" id="cats" aria-label="Kategoriyalar"></div></div><h2 class="menu-heading" id="menuHeading">Kategoriyalar</h2><div id="sections"><div class="sk"></div><div class="sk"></div></div></div></section>
+<section class="sec" id="menu"><div class="w"><div id="menuNotice" class="orderNotice" role="status" hidden></div><button class="cbbar" id="cbbar" translate="no" hidden><span id="cbbt"></span><b id="cbbg"></b></button><div class="menu-tools"><div class="sr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" aria-label="Taom yoki kategoriya qidirish" placeholder="Taom yoki kategoriya qidirish" autocomplete="off"></div><div class="cats" id="cats" aria-label="Kategoriyalar"></div></div><h2 class="menu-heading" id="menuHeading">Kategoriyalar</h2><div id="sections"><div class="sk"></div><div class="sk"></div></div></div></section>
 <section class="sec" id="gallery" hidden><div class="w"><h2>Kafemiz va dasturxon</h2><div class="orn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="12" height="12"/><rect x="6" y="6" width="12" height="12" transform="rotate(45 12 12)"/></svg></div><p>Marakand muhitidan lavhalar</p>
 <div class="gal" id="gal"></div></div></section>
 <section class="w about" id="about"><div class="ab" id="abox"></div><div><div class="k">Biz haqimizda</div><h2>Poytugʻdagi milliy taomlar maskani</h2><p>Marakand Poytugʻdagi milliy taomlar kafesi. Bizda osh, lagʻmon, manti, shashlik va tandirda pishgan somsa tayyorlanadi.</p><p>Buyurtmangizni saytdan bering, biz uni issiq holda eshigingizgacha yetkazamiz. Kafemizga kelib oʻtirishingiz yoki kofeni oʻzingiz bilan olib ketishingiz ham mumkin.</p>
@@ -548,12 +549,18 @@ const isRu=()=>storeLanguage==='ru',cbMy=()=>MY&&MY.me.cb||null,sumT=n=>Number(n
 const cbMax=()=>{const c=cbMy();return c?Math.max(0,Math.floor(Math.min(c.b,tot()-firstOff())/100)*100):0};
 const cbOff=()=>useCb?cbMax():0;
 function drawCb(){
-  const c=cbMy(),mx=cbMax(),ru=isRu(),of=cbOff(),earn=c?Math.floor((tot()-firstOff()-of)*c.pct/100):0;
+  const c=cbMy(),mx=cbMax(),ru=isRu(),of=cbOff(),earn=c?Math.round((tot()-firstOff()-of)*c.pct/10000)*100:0;
   $('cbk').hidden=!mx;$('cbi').checked=useCb&&mx>0;
-  if(mx){$('cbt').textContent=(ru?'Списать кешбэк: ':'Keshbekdan foydalanish: ')+sumT(mx);$('cbs').textContent=(ru?'На балансе ':'Balansda ')+sumT(c.b)}
+  if(mx){$('cbt').textContent=(ru?'Списать кешбэк: ':'Keshbekdan foydalanish: ')+sumT(mx);$('cbs').textContent=mx<c.b?(ru?'На балансе ':'Balansda ')+sumT(c.b):(ru?'Сумма уменьшится сразу':'Toʻlov summasi darrov kamayadi')}
   $('smc').hidden=!of;if(of){$('smcl').textContent=ru?'Кешбэк':'Keshbek';$('smcv').textContent='−'+sumT(of)}
   const e=$('cearn');e.hidden=!(c&&cnt()&&earn>0);if(!e.hidden)e.textContent=ru?`За этот заказ вернём ${sumT(earn)} кешбэка`:`Bu buyurtmadan ${sumT(earn)} keshbek qaytadi`;
 }
+function drawBar(){
+  const c=cbMy(),ru=isRu();$('cbbar').hidden=!c;if(!c)return;
+  $('cbbt').textContent=c.b?(ru?'Ваш кешбэк: ':'Keshbekingiz: ')+sumT(c.b):(ru?'Кешбэк с каждого заказа':'Har buyurtmadan keshbek');
+  $('cbbg').textContent=ru?'Пригласить друга ›':'Doʻstni taklif qilish ›';
+}
+$('cbbar').onclick=()=>openAx('profile');
 $('cbi').onchange=()=>{useCb=$('cbi').checked;drawCk()};
 function drawCart(){
   drawOrdering();
@@ -891,11 +898,11 @@ let profilePage='profile',returnToProfile=false;
 function cbBox(c,ru,money){
   if(!c)return '';
   const rule=c.left?(ru?`Сейчас возвращаем ${c.pct}%. Ещё ${c.left} дост. заказ(а), и будет ${c.p2}%.`:`Hozir ${c.pct}% qaytadi. Yana ${c.left} ta buyurtmadan keyin ${c.p2}% boʻladi.`):(ru?`С каждого заказа возвращаем ${c.pct}%.`:`Har bir buyurtmadan ${c.pct}% qaytadi.`);
-  return `<section class="cbx" translate="no"><span>${ru?'Ваш кешбэк':'Keshbek balansingiz'}</span><strong>${money(c.b)}</strong><p>${rule}</p>${c.link?`<h3>${ru?'Пригласите друга':'Doʻstingizni taklif qiling'}</h3><p>${ru?`С его первых ${c.lim} заказов вам начислим ${c.ref}%.`:`Uning dastlabki ${c.lim} ta buyurtmasidan sizga ${c.ref}% yoziladi.`}${c.rn?' '+(ru?`Друзей: ${c.rn}, получено ${money(c.rs)}.`:`Doʻstlar: ${c.rn}, ulardan ${money(c.rs)} yigʻildi.`):''}</p><button class="go" id="cbShare">${ru?'Отправить ссылку другу':'Doʻstga havola yuborish'}</button><button class="cbcopy" id="cbCopy">${ru?'Скопировать ссылку':'Havolani nusxalash'}</button>`:''}</section>`;
+  return `<section class="cbx" translate="no"><span>${ru?'Ваш кешбэк':'Keshbek balansingiz'}</span><strong>${money(c.b)}</strong><p>${rule}</p>${c.link?`<h3>${ru?'Пригласите друга':'Doʻstingizni taklif qiling'}</h3><p>${ru?`${c.first?`Он получит скидку ${c.first}% на первый заказ, а вы`:'Вы получите'} ${c.ref}% с каждого из его первых ${c.lim} заказов. С заказа на 80 000 сум это ${money(800*c.ref)}.`:`${c.first?`Unga birinchi buyurtmada ${c.first}% chegirma, sizga`:'Sizga'} uning dastlabki ${c.lim} ta buyurtmasining har biridan ${c.ref}%. 80 000 soʻmlik buyurtmadan ${money(800*c.ref)} olasiz.`}${c.rn?' '+(ru?`Друзей: ${c.rn}, получено ${money(c.rs)}.`:`Doʻstlar: ${c.rn}, ulardan ${money(c.rs)} yigʻildi.`):''}</p><button class="go" id="cbShare">${ru?'Отправить ссылку другу':'Doʻstga havola yuborish'}</button><button class="cbcopy" id="cbCopy">${ru?'Скопировать ссылку':'Havolani nusxalash'}</button>`:''}</section>`;
 }
 function shareCb(){
   const c=cbMy();if(!c)return;
-  const text=isRu()?'Заказывай еду из Marakand в Telegram, с каждого заказа копится кешбэк':'Marakand taomlariga Telegramdan buyurtma bering, har bir buyurtmadan keshbek yigʻiladi';
+  const text=isRu()?`Заказывай из Marakand в Telegram${c.first?`: на первый заказ скидка ${c.first}%`:', с каждого заказа копится кешбэк'}`:`Marakand taomlariga shu botdan buyurtma bering${c.first?`: birinchi buyurtmangizga ${c.first}% chegirma`:', har bir buyurtmadan keshbek yigʻiladi'}`;
   const url='https://t.me/share/url?url='+encodeURIComponent(c.link)+'&text='+encodeURIComponent(text);
   try{TW.openTelegramLink(url)}catch(e){window.open(url,'_blank')}
 }
@@ -966,7 +973,7 @@ async function loadMy(){
     MY=d;
     if(!pre){pre=true;prefill(d.me)}
     if(old)for(const o of d.orders){const p=old.orders.find(x=>x.id===o.id);if(p&&(p.st!==o.st||p.cr!==o.cr||p.kp!==o.kp)){hap(o.st===4?'error':'success');break}}
-    renderAx();renderTrk();
+    renderAx();renderTrk();drawBar();
     if(!old||old.me.first!==d.me.first||JSON.stringify(old.me.cb)!==JSON.stringify(d.me.cb))drawCart();
   }catch(e){if(axOpen&&!MY)$('axb').innerHTML='<div class="profileEmpty">Profilni yuklab boʻlmadi.<button class="profileLink" id="profileRetry">Qayta urinish</button></div>'}
   schedule();
