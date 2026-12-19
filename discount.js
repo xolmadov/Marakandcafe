@@ -18,6 +18,8 @@ function firstPct({ cfg, uid, phone, orders, users }) {
   return pct;
 }
 const amount = (sub, pct) => Math.round(sub * pct / 100);
-// Chegirmadan keyingi taomlar summasi (yetkazishsiz)
-const net = o => (o.sub != null ? o.sub - (o.disc || 0) : o.total);
-module.exports = { firstPct, amount, net };
+// Kassada ayiriladigan jami summa: chegirma + ishlatilgan keshbek
+const off = o => (o.disc || 0) + (o.cbu || 0);
+// Mijoz toʻlaydigan taomlar summasi (yetkazishsiz)
+const net = o => (o.sub != null ? o.sub - off(o) : o.total);
+module.exports = { firstPct, amount, net, off };
