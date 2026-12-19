@@ -386,6 +386,9 @@ body{padding-bottom:var(--dockh)}
 .profileLink{width:100%;color:var(--cr);background:transparent;text-align:left;font-weight:650}.profileLink i{font-style:normal;color:var(--y);margin-left:8px}
 .receipt{padding:20px 0 24px}.receiptHead b{display:block;color:var(--cr);font-size:18px}.receiptHead small{display:block;margin-top:4px}.orderState{font-size:13px;color:var(--mut)}.orderState.current{color:var(--y)}
 .receiptItems{padding:12px 0}.receiptItems>div{padding:4px 0;line-height:1.4}.receiptItems small{white-space:nowrap}.receiptTotal{padding-top:14px}.profileEmpty{padding:32px 0}
+/* olib ketish */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:4px 0 2px;border-radius:16px;background:#0a2c3d}.seg[hidden]{display:none}.seg button{height:46px;border-radius:12px;background:transparent;color:var(--cr);font:650 15px var(--sans)}.seg button[aria-pressed=true]{background:var(--y);color:#241a05}
+.pkc{margin-top:16px;padding:15px 16px;border-radius:16px;background:#16353c;font:500 14px/1.55 var(--sans);color:var(--cr)}.pkc[hidden],.adr[hidden],.ade[hidden]{display:none}.pkc b{display:block;color:#fff;font-size:15px}.pkc a{display:inline-block;margin-top:8px;color:var(--y);font-weight:650}
 /* keshbek */
 .cbbar{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:13px 16px;border-radius:16px;background:#16353c;color:var(--cr);font:600 14px/1.35 var(--sans);text-align:left}.cbbar[hidden]{display:none}.cbbar b{color:var(--y);font-weight:750;flex:none}
 .ckw label.cbk{display:flex;align-items:center;gap:13px;margin:14px 0 0;padding:14px;border-radius:16px;background:#16353c;cursor:pointer}.ckw label.cbk[hidden]{display:none}
@@ -415,13 +418,14 @@ body{padding-bottom:var(--dockh)}
 <div class="sheet" id="sheet" hidden><div class="shb" id="shb"></div></div>
 <div class="pg" id="pgcat" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b id="cattl"></b><i></i></div><div class="pgb" id="catb"><div class="gr" id="catgr"></div></div></div>
 <div class="pg" id="pgc" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Savatcha</b><button id="cclr" aria-label="Savatchani tozalash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div><div id="cartNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div id="lines"></div><div class="mnw" id="cmin" hidden></div><div class="mnw" id="cfirst" hidden></div><div class="mnw" id="cearn" translate="no" hidden></div><div class="cem" id="cempty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><br>Savatchangiz boʻsh.<br>Menyudan taom tanlang.</div></div><div class="pft"><div class="pt"><b id="ctot"></b><span>Umumiy</span></div><button class="pbn" id="cnext">Davom etish</button></div></div>
-<div class="pg" id="pgk" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Buyurtma berish</b><i></i></div><div id="checkoutNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div class="ckw"><label>Ismingiz</label><input class="f" id="fn" autocomplete="name" placeholder="Ismingizni kiriting">
+<div class="pg" id="pgk" hidden><div class="phd"><button data-back aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><b>Buyurtma berish</b><i></i></div><div id="checkoutNotice" class="orderNotice" role="status" hidden></div><div class="pgb"><div class="ckw"><div class="seg" id="seg" role="group" translate="no" hidden><button type="button" data-pk="0"></button><button type="button" data-pk="1"></button></div><label>Ismingiz</label><input class="f" id="fn" autocomplete="name" placeholder="Ismingizni kiriting">
 <label>Telefon raqami</label><input class="f" id="fp" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
 <button type="button" class="adr" id="adr"><span class="adi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><span class="adt"><small>Yetkazish manzili</small><b id="adv" class="ph">Xaritadan manzilni tanlang</b></span><svg class="adc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
-<div class="ade"><input id="fe" placeholder="Kirish yoʻlagi" maxlength="12" autocomplete="off"><input id="ff" placeholder="Qavat" inputmode="numeric" maxlength="4" autocomplete="off"><input id="fk" placeholder="Xona" maxlength="8" autocomplete="off"></div>
+<div class="pkc" id="pkc" translate="no" hidden></div>
+<div class="ade" id="ade"><input id="fe" placeholder="Kirish yoʻlagi" maxlength="12" autocomplete="off"><input id="ff" placeholder="Qavat" inputmode="numeric" maxlength="4" autocomplete="off"><input id="fk" placeholder="Xona" maxlength="8" autocomplete="off"></div>
 <div class="dq" id="dq" hidden></div>
 <label>Izoh (ixtiyoriy)</label><textarea id="fc" rows="2" placeholder="Masalan: achchiq boʻlmasin"></textarea><input class="hp" id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<div class="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><div><b>Toʻlov: naqd pul</b><small>Taomni olganingizda kuryerga toʻlaysiz</small></div></div>
+<div class="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><div><b>Toʻlov: naqd pul</b><small id="paysm">Taomni olganingizda kuryerga toʻlaysiz</small></div></div>
 <label class="cbk" id="cbk" translate="no" hidden><input type="checkbox" id="cbi"><span><b id="cbt"></b><small id="cbs"></small></span></label>
 <div class="er" id="er"></div><div class="sm" id="sm"><div><span>Taomlar</span><b id="smf"></b></div><div id="smx" hidden><span id="smxl"></span><b id="smxv"></b></div><div id="smc" translate="no" hidden><span id="smcl"></span><b id="smcv"></b></div><div id="smd" hidden><span id="smdl">Yetkazish</span><b id="smdv"></b></div></div></div></div><div class="pft"><div class="pt"><b id="tot"></b><span id="totl">Jami</span></div><button class="go" id="go">Buyurtma berish</button></div></div>
 <div class="pg" id="pgd" hidden><div class="phd"><i></i><b>Buyurtma</b><button data-back aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pgb"><div class="ok" id="ok"></div></div></div>
@@ -544,6 +548,17 @@ function drawOrdering(){
 // Birinchi buyurtma chegirmasi: foizni server aytadi (/api/my), yakuniy hisob ham serverda
 const firstPct=()=>(MY&&MY.me.first)||0,firstOff=()=>Math.round(tot()*firstPct()/100);
 // Keshbek: balansni server aytadi. Ishlatiladigan summa 100 soʻmga karrali, taomlar summasidan oshmaydi (server qayta tekshiradi)
+let pkWant=false;
+const pkOn=()=>pkWant&&!!CFG.pkOn;
+function drawPk(){
+  const ru=isRu(),p=pkOn(),[a,b]=$('seg').children;
+  $('seg').hidden=!CFG.pkOn;a.textContent=ru?'Доставка':'Yetkazib berish';b.textContent=ru?'Самовывоз':'Olib ketish';
+  a.setAttribute('aria-pressed',!p);b.setAttribute('aria-pressed',p);
+  $('adr').hidden=$('ade').hidden=p;$('pkc').hidden=!p;
+  if(p)$('pkc').innerHTML=`<b>${ru?'Заказ заберёте в комнате №1 кафе':'Buyurtmangizni kafening 1-xonasidan olasiz'}</b>${esc(CFG.address)}<br>${INIT||keyboardLaunch?(ru?'Когда заказ будет готов, бот пришлёт сообщение.':'Taom tayyor boʻlganda bot xabar yuboradi.'):(ru?'Когда заказ будет готов, мы позвоним.':'Taom tayyor boʻlganda qoʻngʻiroq qilamiz.')}<br><a href="${esc(CFG.map)}" target="_blank" rel="noopener">${ru?'Показать на карте':'Xaritada koʻrish'}</a>`;
+  $('paysm').textContent=p?(ru?'Оплата там же, в комнате №1':'Toʻlov ham 1-xonada'):(ru?'Оплатите курьеру при получении':'Taomni olganingizda kuryerga toʻlaysiz');
+}
+$('seg').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;pkWant=b.dataset.pk==='1';$('er').textContent='';quoteSoon(0)};
 let useCb=false;
 const isRu=()=>storeLanguage==='ru',cbMy=()=>MY&&MY.me.cb||null,sumT=n=>Number(n).toLocaleString('ru-RU')+(isRu()?' сум':' soʻm');
 const cbMax=()=>{const c=cbMy();return c?Math.max(0,Math.floor(Math.min(c.b,tot()-firstOff())/100)*100):0};
@@ -662,8 +677,8 @@ function checkHours(){
 setInterval(checkHours,30000);
 document.addEventListener('visibilitychange',checkHours);
 function drawCk(){
-  drawAddr();
-  const sb=tot(),on=!!CFG.delOn,ok=on&&Q.ok,fee=ok?Q.fee:0,dp=firstPct(),off=firstOff();
+  drawAddr();drawPk();
+  const sb=tot(),on=!!CFG.delOn&&!pkOn(),ok=on&&Q.ok,fee=ok?Q.fee:0,dp=firstPct(),off=firstOff();
   $('smx').hidden=!dp;if(dp){$('smxl').textContent=`Chegirma ${dp}%`;$('smxv').textContent='−'+fmt(off)}
   drawCb();
   $('tot').textContent=fmt(sb-off-cbOff()+fee);$('totl').textContent=on&&!ok?'Yetkazishsiz':'Jami';$('go').disabled=submitting||!!CFG.ordering?.closed||(on&&!!Q.busy);
@@ -676,7 +691,7 @@ function drawAddr(){const b=$('adv');b.textContent=pick?(padr||'Xaritada belgila
 // Narx faqat xaritada tanlangan aniq nuqta boʻyicha hisoblanadi (server tekshiradi)
 function quoteSoon(ms){
   clearTimeout(qT);const my=++qSeq;
-  if(!CFG.delOn||!pick){Q={idle:1};drawCk();return}
+  if(!CFG.delOn||!pick||pkOn()){Q={idle:1};drawCk();return}
   Q={busy:1};drawCk();
   qT=setTimeout(async()=>{
     try{
@@ -848,17 +863,17 @@ $('adr').onclick=openAddr;$('mpx').onclick=()=>{stopLoc();$('mp').hidden=true};$
 $('mpok').onclick=()=>{const n=MX&&MX.center();if(!cur||!n||cur.lat!==n.lat||cur.lng!==n.lng)return;stopLoc();pick={lat:cur.lat,lng:cur.lng};padr=cur.addr||'';saveAddr({lat:pick.lat,lng:pick.lng,t:padr});$('mp').hidden=true;drawAddr();quoteSoon(0)};
 function done(o,id){
   $('ok').innerHTML=`<div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Buyurtmangiz qabul qilindi</h2><div class="no">№ ${id}</div>
-<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>Naqd pul, kuryerga</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
+<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>${o.pk?(isRu()?'Наличными, в комнате №1':'Naqd pul, 1-xonada'):'Naqd pul, kuryerga'}</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
 ${(INIT||keyboardLaunch)?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
   openPage('pgd',true);
 }
 $('go').onclick=async()=>{
   const b=$('go');$('er').textContent='';if(phDigits($('fp').value).length!==9){$('er').textContent='Telefon raqamini toʻliq kiriting: +998 XX XXX XX XX';$('fp').focus();return}
-  if(!pick){$('er').textContent='Yetkazish manzilini xaritadan tanlang';const ad=$('adr');ad.scrollIntoView({block:'center',behavior:'smooth'});ad.classList.add('shk');setTimeout(()=>ad.classList.remove('shk'),600);return}
-  const ex=[['fe','kirish'],['ff','qavat'],['fk','xona']].map(([i,t])=>$(i).value.trim()&&$(i).value.trim()+'-'+t).filter(Boolean).join(', '),adr=[(padr||'Xaritada belgilangan nuqta').slice(0,170),ex].filter(Boolean).join(', ');
+  const pk=pkOn();if(!pick&&!pk){$('er').textContent='Yetkazish manzilini xaritadan tanlang';const ad=$('adr');ad.scrollIntoView({block:'center',behavior:'smooth'});ad.classList.add('shk');setTimeout(()=>ad.classList.remove('shk'),600);return}
+  const ex=[['fe','kirish'],['ff','qavat'],['fk','xona']].map(([i,t])=>$(i).value.trim()&&$(i).value.trim()+'-'+t).filter(Boolean).join(', '),adr=pk?(isRu()?'Самовывоз':'Olib ketish')+' · '+CFG.address:[(padr||'Xaritada belgilangan nuqta').slice(0,170),ex].filter(Boolean).join(', ');
   submitting=true;b.disabled=true;
-  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',dp:firstPct(),cbu:cbOff(),lat:pick?pick.lat:null,lng:pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
-  const snap={phone:o.phone.trim(),addr:o.addr.trim(),total:tot(),items:ids().map(i=>({n:by(i).n,q:cart[i],p:by(i).p}))};
+  const o={name:$('fn').value,phone:$('fp').value.replace(/^(\+998\s*)+/,'+998 '),addr:adr,note:$('fc').value,hp:$('hp').value,pay:'Naqd',dp:firstPct(),cbu:cbOff(),...(pk?{pk:1}:{}),lat:!pk&&pick?pick.lat:null,lng:!pk&&pick?pick.lng:null,items:ids().map(i=>({id:isNaN(+i)?i:+i,q:cart[i]}))};
+  const snap={pk,phone:o.phone.trim(),addr:o.addr.trim(),total:tot(),items:ids().map(i=>({n:by(i).n,q:cart[i],p:by(i).p}))};
   try{
     const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json',...tgH()},body:JSON.stringify(o)});
     const d=await r.json();
@@ -867,7 +882,7 @@ $('go').onclick=async()=>{
     if(d.nocb){useCb=false;drawCk();loadMy()}
     if(!r.ok)throw new Error(d.error||'Xatolik');
     if(MY){MY.me.first=0;if(MY.me.cb)MY.me.cb.b-=d.cbu||0}useCb=false;
-    Object.assign(snap,{total:d.total,disc:d.disc||0,dp:d.dp||0,cbu:d.cbu||0,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT||keyboardLaunch){hap();loadMy()}
+    Object.assign(snap,{total:d.total,disc:d.disc||0,dp:d.dp||0,cbu:d.cbu||0,fee:d.fee||0,km:d.km||0});Q={idle:1};cart={};keep();draw();closeAll();if(!pk)saveAddr({lat:pick.lat,lng:pick.lng,t:padr,e:$('fe').value.trim(),f:$('ff').value.trim(),k:$('fk').value.trim()});done(snap,d.id);pick=null;padr='';['fe','ff','fk'].forEach(i=>$(i).value='');drawAddr();if(INIT||keyboardLaunch){hap();loadMy()}
   }catch(e){reloadMenu();$('er').textContent=e.message||'Tarmoq xatosi, qayta urinib koʻring';$('er').scrollIntoView({block:'center',behavior:'smooth'})}
   finally{submitting=false;drawCk()}
 };
@@ -882,15 +897,16 @@ const tgH=()=>INIT?{'x-tg-init':INIT}:keyboardLaunch?{'x-tg-launch':keyboardLaun
 const hm=t=>t?new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}):'';
 const dmy=t=>new Date(t).toLocaleDateString('ru-RU',{timeZone:'Asia/Tashkent',day:'2-digit',month:'2-digit'});
 const SLB=['Yuborildi','Tayyorlash','Yoʻlda','Yetkazildi'];
-const lbl=o=>o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][o.kp||1]:['Yuborildi','','Yoʻlda','Yetkazildi','Bekor qilindi'][o.st];
+const lbl=o=>o.pk&&o.st===3?'Olib ketildi':o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][o.kp||1]:['Yuborildi','','Yoʻlda','Yetkazildi','Bekor qilindi'][o.st];
 const hap=t=>{try{TW.HapticFeedback.notificationOccurred(t||'success')}catch(e){}};
 const tgUserInfo=()=>(TW&&TW.initDataUnsafe&&TW.initDataUnsafe.user)||{};
-const note=o=>['Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
+const note=o=>o.pk&&o.st===1&&o.kp===3?(isRu()?'Заказ готов. Заберите его в комнате №1 кафе.':'Taom tayyor. Kafening 1-xonasidan olib ketishingiz mumkin.'):['Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
   ['','Buyurtmangiz qabul qilindi. Tez orada tayyorlashni boshlaymiz.','Taomingiz tayyorlanmoqda.',o.cr?`Taom tayyor. Kuryer ${o.cr} olib chiqadi.`:'Taom tayyor. Kuryer yoʻlga chiqishi kutilmoqda.'][o.kp||1],
   o.cr?`${o.cr} buyurtmangizni olib yoʻlda. Tez orada eshigingizda!`:'Buyurtmangiz yoʻlda. Tez orada eshigingizda!',
   'Yetkazildi. Yoqimli ishtaha!','Buyurtma bekor qilindi.'][o.st];
 function stepper(o){
-  const T=[o.t,o.ts.acc,o.ts.way,o.ts.dl];
+  const T=o.pk?[o.t,o.ts.acc,o.ts.rdy,o.ts.dl]:[o.t,o.ts.acc,o.ts.way,o.ts.dl];
+  if(o.pk){const at=o.st===3?4:o.st===1?(o.kp===3?2:1):0;return '<div class="axs" translate="no">'+(isRu()?['Отправлен','Кухня','Готов','Выдан']:['Yuborildi','Tayyorlash','Tayyor','Olib ketildi']).map((s,k)=>`<div class="${k<at?'d':k===at?'c':''}"><i></i><span>${s}</span><small>${hm(T[k])}</small></div>`).join('')+'</div>'}
   return '<div class="axs">'+(MY?.me.lang==='ru'?['Отправлен','Кухня','В пути','Доставлен']:SLB).map((s,k)=>`<div class="${o.st===3||k<o.st?'d':k===o.st?'c':''}"><i></i><span>${s}</span><small>${hm(T[k])}</small></div>`).join('')+'</div>';
 }
 const IX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -928,7 +944,7 @@ function renderAx(){
       <button class="profileLink" id="profileOrders"><span>${orders}</span><span>${me.n} <i aria-hidden="true">›</i></span></button></div>`;
     return;
   }
-  const status=o=>ru?(o.st===1?['','Принят','Готовится','Готов'][o.kp||1]:['Отправлен','','В пути','Доставлен','Отменён'][o.st]):lbl(o);
+  const status=o=>ru?(o.pk&&o.st===3?'Выдан':o.st===1?['','Принят','Готовится','Готов'][o.kp||1]:['Отправлен','','В пути','Доставлен','Отменён'][o.st]):lbl(o);
   function order(o){
     const active=o.st<3;
     return `<article class="receipt"><div class="receiptHead"><div><b>№ ${o.id}</b><small>${dmy(o.t)} · ${hm(o.t)}</small></div><span class="orderState ${active?'current':''}">${esc(status(o))}</span></div>

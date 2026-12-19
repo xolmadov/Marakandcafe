@@ -182,3 +182,14 @@ test('cashback and first-order discount reach iiko as one exact sum', async () =
     } finally { m.restore(); }
   }
 });
+
+test('customer pickup: no address, cashier is told not to add the delivery fee, even in courier mode', async () => {
+  const m = mockFetch(() => [200, ok]);
+  try {
+    await createIiko({ env: { ...dEnv, IIKO_DELIVERY_SERVICE: 'courier' }, log: silent }).createOrder({ ...order, pk: 1, lat: undefined, lng: undefined, fee: 0, addr: 'Olib ketish · Poytugʻ' });
+    const [o] = sentOrders(m);
+    assert.equal(o.orderServiceType, 'DeliveryByClient');
+    assert.equal(o.deliveryPoint, undefined);
+    assert.match(o.comment, /OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin/);
+  } finally { m.restore(); }
+});

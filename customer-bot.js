@@ -60,7 +60,7 @@ function createCustomerBot({db, call, url, queue, persist, customer, launchUrl, 
       const [menu,history,language,feedback]=[0,1,2,3].map(index=>Object.values(labels).some(row=>row[index]===text));
       const n=v=>v.toLocaleString('ru-RU');
       if(/^\/start(?:@\w+)?(?:\s|$)/.test(text)){
-        const by=cashback?.bind(id,text.split(/\s+/)[1]),gift=cashback?.info(id)?.first;
+        const by=cashback?.bind(id,text.split(/\s+/)[1]),gift=by?cashback.gift?.(id):0;
         const name=from.first_name?.trim()||from.username?.trim();
         const hello=ru?'Здравствуйте':'Assalomu alaykum';
         const welcome=ru?'Добро пожаловать в бот Marakand Cafe!':'Marakand Cafe botiga xush kelibsiz!';
