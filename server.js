@@ -236,7 +236,7 @@ const RT={a:' (admin)',c:' (kuryer)',p:' (panel)'},LG={acc:'✅ Qabul qildi',coo
 // Buyurtma xabari: ma'lumot + kim nima qilgani (tugmalar tepasida)
 function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
-  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n${o.pk?'🏃 <b>OLIB KETISH</b> (mijoz kafega keladi)':'📍 '+h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
+  let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n${o.pk?'🏃 <b>OLIB KETISH</b> (1-xonadan oladi, toʻlov ham 1-xonada)':'📍 '+h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
   if(DC.off(o)&&o.ik&&o.ik.st==='ok'&&!o.ik.dc)t+=`\n⚠️ <b>Chegirma kassaga oʻtmadi:</b> kassir ${DC.off(o).toLocaleString('ru-RU')} soʻmni qoʻlda ayirsin`;
   if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.dv?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||'Доставка'))}</b> (kassada «Доставка» → Неподтв.)`:o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
@@ -282,7 +282,7 @@ const renderChats=o=>queue(o.id,async()=>{
   await saveOrder(o).catch(()=>{});
 });
 const PKM={
-  rdy:(o,ru)=>ru?`Ваш заказ №${o.id} готов. Можно забирать: ${h(cfgFull().address)}.`:`Buyurtmangiz #${o.id} tayyor. Olib ketishingiz mumkin: ${h(cfgFull().address)}.`,
+  rdy:(o,ru)=>ru?`Ваш заказ №${o.id} готов. Заберите его в комнате №1 кафе, оплата там же.\n📍 ${h(cfgFull().address)}`:`Buyurtmangiz #${o.id} tayyor. Uni kafening 1-xonasidan olasiz, toʻlov ham 1-xonada.\n📍 ${h(cfgFull().address)}`,
   dl:(o,ru)=>ru?`Ваш заказ №${o.id} выдан. Приятного аппетита!`:`Buyurtmangiz #${o.id} topshirildi. Yoqimli ishtaha!`};
 const DM={
   acc:o=>`Buyurtmangiz #${o.id} qabul qilindi.`,

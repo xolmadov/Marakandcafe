@@ -555,8 +555,8 @@ function drawPk(){
   $('seg').hidden=!CFG.pkOn;a.textContent=ru?'Доставка':'Yetkazib berish';b.textContent=ru?'Самовывоз':'Olib ketish';
   a.setAttribute('aria-pressed',!p);b.setAttribute('aria-pressed',p);
   $('adr').hidden=$('ade').hidden=p;$('pkc').hidden=!p;
-  if(p)$('pkc').innerHTML=`<b>${ru?'Заберёте из кафе':'Kafedan olib ketasiz'}</b>${esc(CFG.address)}<br>${INIT||keyboardLaunch?(ru?'Когда заказ будет готов, бот пришлёт сообщение.':'Taom tayyor boʻlganda bot xabar yuboradi.'):(ru?'Когда заказ будет готов, мы позвоним.':'Taom tayyor boʻlganda qoʻngʻiroq qilamiz.')}<br><a href="${esc(CFG.map)}" target="_blank" rel="noopener">${ru?'Показать на карте':'Xaritada koʻrish'}</a>`;
-  $('paysm').textContent=p?(ru?'Оплатите на кассе, когда заберёте заказ':'Taomni olib ketayotganda kassada toʻlaysiz'):(ru?'Оплатите курьеру при получении':'Taomni olganingizda kuryerga toʻlaysiz');
+  if(p)$('pkc').innerHTML=`<b>${ru?'Заказ заберёте в комнате №1 кафе':'Buyurtmangizni kafening 1-xonasidan olasiz'}</b>${esc(CFG.address)}<br>${INIT||keyboardLaunch?(ru?'Когда заказ будет готов, бот пришлёт сообщение.':'Taom tayyor boʻlganda bot xabar yuboradi.'):(ru?'Когда заказ будет готов, мы позвоним.':'Taom tayyor boʻlganda qoʻngʻiroq qilamiz.')}<br><a href="${esc(CFG.map)}" target="_blank" rel="noopener">${ru?'Показать на карте':'Xaritada koʻrish'}</a>`;
+  $('paysm').textContent=p?(ru?'Оплата там же, в комнате №1':'Toʻlov ham 1-xonada'):(ru?'Оплатите курьеру при получении':'Taomni olganingizda kuryerga toʻlaysiz');
 }
 $('seg').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;pkWant=b.dataset.pk==='1';$('er').textContent='';quoteSoon(0)};
 let useCb=false;
@@ -863,7 +863,7 @@ $('adr').onclick=openAddr;$('mpx').onclick=()=>{stopLoc();$('mp').hidden=true};$
 $('mpok').onclick=()=>{const n=MX&&MX.center();if(!cur||!n||cur.lat!==n.lat||cur.lng!==n.lng)return;stopLoc();pick={lat:cur.lat,lng:cur.lng};padr=cur.addr||'';saveAddr({lat:pick.lat,lng:pick.lng,t:padr});$('mp').hidden=true;drawAddr();quoteSoon(0)};
 function done(o,id){
   $('ok').innerHTML=`<div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h2>Buyurtmangiz qabul qilindi</h2><div class="no">№ ${id}</div>
-<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>${o.pk?(isRu()?'Наличными, на кассе':'Naqd pul, kassada'):'Naqd pul, kuryerga'}</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
+<div class="rc">${o.items.map(i=>`<div class="r"><span>${esc(storeText(i.n))} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}${o.disc?`<div class="r"><span>Chegirma ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r" translate="no"><span>${isRu()?'Кешбэк':'Keshbek'}</span><span>−${sumT(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?` (${o.km} km)`:''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r tt"><span>Jami</span><span>${fmt(o.total)}</span></div><div class="r"><span>Toʻlov</span><span>${o.pk?(isRu()?'Наличными, в комнате №1':'Naqd pul, 1-xonada'):'Naqd pul, kuryerga'}</span></div><div class="r"><span>Manzil</span><span>${esc(o.addr)}</span></div></div>
 ${(INIT||keyboardLaunch)?'<p>Buyurtma holati <b style="color:#fff">«Mening buyurtmalarim»</b> boʻlimida va bot xabarlarida jonli yangilanib turadi.</p><button class="go" id="trkb">Buyurtmani kuzatish</button>':`<p>Operatorimiz tez orada <b style="color:#fff">${esc(o.phone)}</b> raqamiga bogʻlanib, buyurtmani tasdiqlaydi.</p>`}${CFG.phone?`<p>Savollar uchun: <a href="tel:${esc(CFG.phone)}" style="color:var(--y)">${esc(tel)}</a></p>`:''}<button class="go" id="again">Yangi buyurtma</button>`;
   openPage('pgd',true);
 }
@@ -900,7 +900,7 @@ const SLB=['Yuborildi','Tayyorlash','Yoʻlda','Yetkazildi'];
 const lbl=o=>o.pk&&o.st===3?'Olib ketildi':o.st===1?['','Qabul qilindi','Tayyorlanmoqda','Tayyor'][o.kp||1]:['Yuborildi','','Yoʻlda','Yetkazildi','Bekor qilindi'][o.st];
 const hap=t=>{try{TW.HapticFeedback.notificationOccurred(t||'success')}catch(e){}};
 const tgUserInfo=()=>(TW&&TW.initDataUnsafe&&TW.initDataUnsafe.user)||{};
-const note=o=>o.pk&&o.st===1&&o.kp===3?(isRu()?'Заказ готов. Можно забирать из кафе.':'Taom tayyor. Kafedan olib ketishingiz mumkin.'):['Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
+const note=o=>o.pk&&o.st===1&&o.kp===3?(isRu()?'Заказ готов. Заберите его в комнате №1 кафе.':'Taom tayyor. Kafening 1-xonasidan olib ketishingiz mumkin.'):['Buyurtmangiz yuborildi. Tasdiqlanishini kutyapmiz.',
   ['','Buyurtmangiz qabul qilindi. Tez orada tayyorlashni boshlaymiz.','Taomingiz tayyorlanmoqda.',o.cr?`Taom tayyor. Kuryer ${o.cr} olib chiqadi.`:'Taom tayyor. Kuryer yoʻlga chiqishi kutilmoqda.'][o.kp||1],
   o.cr?`${o.cr} buyurtmangizni olib yoʻlda. Tez orada eshigingizda!`:'Buyurtmangiz yoʻlda. Tez orada eshigingizda!',
   'Yetkazildi. Yoqimli ishtaha!','Buyurtma bekor qilindi.'][o.st];

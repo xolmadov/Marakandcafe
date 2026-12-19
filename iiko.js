@@ -401,7 +401,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   const printable = s => String(s == null ? '' : s).replace(/[\u02BB\u02BC\u2018\u2019\u0060\u00B4]/g, "'");
   // Yetkazish haqi va jami summa izohga yozilmaydi: yetkazish xizmatini kassir buyurtmaga qoʻlda qoʻshadi,
   // jami summa esa iiko'da "Итого к оплате" da koʻrinadi.
-  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.pk && "OLIB KETISH, dostavka xizmati qo'shilmasin", o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
+  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.pk && "OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin", o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, `To'lov: ${o.pay || 'Naqd'}`].filter(Boolean).join(' | '));
   async function createDeliveryOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
     const org = await ensureOrg();

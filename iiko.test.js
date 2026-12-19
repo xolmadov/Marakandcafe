@@ -190,6 +190,6 @@ test('customer pickup: no address, cashier is told not to add the delivery fee, 
     const [o] = sentOrders(m);
     assert.equal(o.orderServiceType, 'DeliveryByClient');
     assert.equal(o.deliveryPoint, undefined);
-    assert.match(o.comment, /OLIB KETISH, dostavka xizmati qo'shilmasin/);
+    assert.match(o.comment, /OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin/);
   } finally { m.restore(); }
 });
