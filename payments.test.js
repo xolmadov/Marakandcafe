@@ -76,9 +76,11 @@ test('Payme: sinov muhiti 1-ssenariy (tekshirish, yaratish, bekor qilish)', asyn
   const one = (await s.rpc('CreateTransaction', { id: 'a', time: 5, ...acc })).result;
   assert.equal(one.state, 1);
   assert.deepEqual((await s.rpc('CreateTransaction', { id: 'a', time: 5, ...acc })).result, one);
-  assert.equal((await s.rpc('CreateTransaction', { id: 'b', time: 6, ...acc })).error.code, -31008);
+  assert.equal((await s.rpc('CreateTransaction', { id: 'b', time: 6, ...acc })).error.code, -31052);
+  assert.equal((await s.rpc('CheckPerformTransaction', acc)).error.code, -31052);
   const x = (await s.rpc('CancelTransaction', { id: 'a', reason: 3 })).result;
   assert.equal(x.state, -1);
+  assert.deepEqual((await s.rpc('CheckPerformTransaction', acc)).result, { allow: true });
   assert.deepEqual((await s.rpc('CancelTransaction', { id: 'a', reason: 3 })).result, x);
   const ch = (await s.rpc('CheckTransaction', { id: 'a' })).result;
   assert.deepEqual([ch.state, ch.reason, ch.perform_time], [-1, 3, 0]);
@@ -106,7 +108,7 @@ test('Payme: sinov muhiti 2-ssenariy (toʻlash va pulni qaytarish)', async () =>
 test('Payme: bir vaqtda kelgan ikki tranzaksiyadan bittasi ochiladi, 12 soatdan keyin bekor', async () => {
   const s = setup();
   const r = await Promise.all(['a', 'b'].map(id => s.rpc('CreateTransaction', { id, time: 5, ...acc })));
-  assert.deepEqual(r.map(x => (x.error ? x.error.code : x.result.state)), [1, -31008]);
+  assert.deepEqual(r.map(x => (x.error ? x.error.code : x.result.state)), [1, -31052]);
   s.t += 43200001;
   assert.equal((await s.rpc('PerformTransaction', { id: 'a' })).error.code, -31008);
   const c = (await s.rpc('CheckTransaction', { id: 'a' })).result;

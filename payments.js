@@ -116,12 +116,14 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
     tx: () => err(-31003, 'Tranzaksiya topilmadi', 'Транзакция не найдена', 'Transaction not found'),
     order: () => err(-31050, 'Buyurtma topilmadi', 'Заказ не найден', 'Order not found', P.field),
     closed: () => err(-31051, 'Buyurtma toʻlangan yoki bekor qilingan', 'Заказ уже оплачен или отменён', 'Order is already paid or cancelled', P.field),
+    busy: () => err(-31052, 'Bu buyurtma uchun toʻlov boshlangan', 'По этому заказу уже идёт оплата', 'Another payment for this order is in progress', P.field),
   };
   const payable = p => {
     const o = find((p.account || {})[P.field]);
     if (!o || !fits(o)) throw E.order();
     if (!waiting(o)) throw E.closed();
     if (p.amount !== o.total * 100) throw E.amount();
+    if (live(o)) throw E.busy();
     return o;
   };
   const byId = id => { const r = typeof id === 'string' && id ? findTx('payme', t => t.id === id) : null; if (!r || !fits(r.o)) throw E.tx(); return r; };
@@ -143,7 +145,6 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
         return { create_time: old.t.ct, transaction: String(old.t.n), state: 1 };
       }
       const o = payable(p);
-      if (live(o)) throw E.no();
       let t;
       await commit(o, () => { t = addTx(o, { s: 'payme', id: p.id, tm: p.time, am: p.amount }); });
       return { create_time: t.ct, transaction: String(t.n), state: 1 };
