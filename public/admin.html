@@ -177,20 +177,30 @@ async function upload(file){
 const LGN={acc:'Qabul qildi',cook:'Tayyorlashni boshladi',rdy:'Tayyor qildi',cl:'Kuryer qabul qildi',way:'Yoʻlga chiqdi',dl:'Yetkazdi',cx:'Bekor qildi',paid:'Toʻlandi',back:'Pul qaytarildi'},RTN={s:'toʻlov tizimi',a:'admin chati',c:'kuryer chati',p:'panel'};
 const hmT=t=>new Date(t).toLocaleTimeString('ru-RU',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'});
 const wt=o=>o.ps==='wait'&&o.st===0;
-const lab=o=>wt(o)?'Toʻlov kutilmoqda':o.pk&&o.st===3?'Olib ketildi':o.st===1?((o.log||[]).some(e=>e.k==='rdy')?'Tayyor':(o.log||[]).some(e=>e.k==='cook')?'Tayyorlanmoqda':'Qabul qilindi'):ST[o.st];
+const lab=o=>o.tst&&o.st<3?'SINOV · '+(wt(o)?'toʻlov kutilmoqda':'toʻlangan'):wt(o)?'Toʻlov kutilmoqda':o.pk&&o.st===3?'Olib ketildi':o.st===1?((o.log||[]).some(e=>e.k==='rdy')?'Tayyor':(o.log||[]).some(e=>e.k==='cook')?'Tayyorlanmoqda':'Qabul qilindi'):ST[o.st];
 const tl=o=>(o.log||[]).filter(e=>LGN[e.k]).map(e=>`<div class="tl"><span>${LGN[e.k]}:</span><b>${esc(e.by||'')}</b><i>(${RTN[e.r]||''})</i><em>${hmT(e.t)}</em></div>`).join('');
 function orderActions(o){
   if(o.st>=3)return '';
+  if(o.tst)return `<div style="margin-top:12px"><button class="btn d" data-a="status" data-i="${o.id}" data-action="cx" data-version="${(o.log||[]).length}">Bekor qilish</button></div>`;
   const log=o.log||[],has=k=>log.some(e=>e.k===k);
   const [action,label]=o.st===0?['acc','Qabul qilish']:o.st===2?['dl','Yetkazildi']:
     has('rdy')?o.pk?['dl','Mijoz olib ketdi']:['way','Yoʻlga chiqdi']:has('cook')?['rdy','Tayyor']:['cook','Tayyorlanmoqda'];
   const button=(k,text,style)=>`<button class="btn ${style}" data-a="status" data-i="${o.id}" data-action="${k}" data-version="${log.length}">${text}</button>`;
   return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${wt(o)?'':button(action,label,'p')}${o.st<2?button('cx','Bekor qilish','d'):''}</div>`;
 }
+const payV=ok=>{const p=D.pay,c=p.panel;return `<div class="box"><b>Payme kalitlari</b> ${ok(p.payme,!p.payme?'Ulanmagan':p.test?'Sinov rejimi':'Ishchi rejim')}<div class="hint" style="margin:6px 0 12px">Kalitlar faqat serverda saqlanadi va bu yerda qayta koʻrsatilmaydi. Sinov rejimida Payme mijozlarga koʻrinmaydi, sinov buyurtmalari kassaga tushmaydi.</div>
+<label class="l">Kassa ID</label><input id="pkid" value="${esc(c.id)}" autocomplete="off" spellcheck="false" placeholder="24 ta belgi">
+<label class="l" style="margin-top:8px">TEST KEY</label><input id="pktk" type="password" autocomplete="new-password" placeholder="${c.tk?'Saqlangan. Almashtirish uchun yangisini kiriting':'sinov kaliti'}">
+<label class="l" style="margin-top:8px">Ishchi KEY (sinovdan keyin)</label><input id="pkk" type="password" autocomplete="new-password" placeholder="${c.k?'Saqlangan. Almashtirish uchun yangisini kiriting':'hozircha boʻsh qoldiring'}">
+<label class="l" style="margin-top:8px">Rekvizit nomi</label><input id="pkf" value="${esc(c.field)}" autocomplete="off">
+<label class="chk" style="margin:12px 0"><input type="checkbox" id="pkl" ${c.live?'checked':''}> Ishchi rejim (haqiqiy pul). Belgilanmasa, sinov rejimi</label>
+<div><button class="btn p" data-a="paysave">Kalitlarni saqlash</button> ${p.payme&&p.test?'<button class="btn" data-a="paytest">Sinov buyurtmasi ochish</button>':''} <button class="btn" data-a="payref">Soʻrovlarni yangilash</button></div>
+<div id="pktr" class="hint" style="margin-top:10px;line-height:1.7"></div>
+<div class="hint" style="margin-top:10px;line-height:1.7"><b>Payme'dan kelgan oxirgi soʻrovlar</b><br>${p.recent.map(r=>`${hmT(r.t)} · ${esc(r.m)} ${esc(r.acc)} · ${r.code?'javob: '+r.code:'OK'}`).join('<br>')||'Hali soʻrov kelmagan.'}</div></div>`};
 const ordV=(arch)=>[...D.orders].filter(o=>arch?o.st>=3:o.st<3).reverse().map(o=>`<div class="box ${o.st===0?'n0':''}"><div class="r"><b>#${o.id}</b><span class="bd">${new Date(o.t).toLocaleString('ru-RU')}</span></div>
 <p style="margin:6px 0"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${o.uid?` · <a href="tg://user?id=${+o.uid}">Telegram</a>`:''}<br>${o.pk?'<b>OLIB KETISH</b> · 1-xonadan oladi'+(o.ps?'':', toʻlov ham 1-xonada'):esc(o.addr)}${o.lat!=null?` · <a href="https://yandex.uz/maps/?pt=${+o.lng},${+o.lat}&z=17&l=map" target="_blank" rel="noopener">Xaritada ochish</a>`:''}${o.note?`<br><i>${esc(o.note)}</i>`:''}</p>
 ${o.items.map(i=>`<div class="r"><span>${esc(i.n)} × ${i.q}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}
-${o.disc?`<div class="r"><span>Birinchi buyurtma chegirmasi ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r"><span>Keshbek ishlatildi</span><span>−${fmt(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?' ('+o.km+' km)':''}${o.es||o.ax?' · taxminiy':''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r" style="margin:8px 0"><b>Jami · ${esc(o.pay)}${o.ps==='paid'?' · toʻlangan':o.ps==='back'?' · pul qaytarilgan':''}</b><b>${fmt(o.total)}</b></div>${o.ps==='paid'&&o.st===4?'<div class="hint"><span class="bd bad">Mijozga pulni qaytaring</span></div>':''}
+${o.disc?`<div class="r"><span>Birinchi buyurtma chegirmasi ${o.dp}%</span><span>−${fmt(o.disc)}</span></div>`:''}${o.cbu?`<div class="r"><span>Keshbek ishlatildi</span><span>−${fmt(o.cbu)}</span></div>`:''}${o.fee?`<div class="r"><span>Yetkazish${o.km?' ('+o.km+' km)':''}${o.es||o.ax?' · taxminiy':''}</span><span>${fmt(o.fee)}</span></div>`:''}<div class="r" style="margin:8px 0"><b>Jami · ${esc(o.pay)}${o.ps==='paid'?' · toʻlangan':o.ps==='back'?' · pul qaytarilgan':''}</b><b>${fmt(o.total)}</b></div>${o.ps==='paid'&&o.st===4&&!o.tst?'<div class="hint"><span class="bd bad">Mijozga pulni qaytaring</span></div>':''}
 <div class="r"><span class="bd s${o.st}">${lab(o)}</span>
 ${o.tg===false?`<span><span class="bd bad">Telegramga yuborilmadi</span> <button class="btn" data-a="resend" data-i="${o.id}">Qayta yuborish</button></span>`:o.tg?'<span class="bd">Telegramga yuborildi</span>':''}</div>${orderActions(o)}${tl(o)}</div>`).join('')||'<div class="box">Hozircha buyurtma yoʻq.</div>';
 const phs=(img,p,a)=>`<div class="ph ${a||''}" data-a="img" data-p="${p}">${img?`<img src="${esc(img)}" alt=""><button class="x" data-a="imgx" data-p="${p}" title="Olib tashlash">×</button>`:'Rasm<br>qoʻshish'}</div>`;
@@ -305,6 +315,7 @@ ${D.iiko?`<div class="hint" style="margin-top:8px">${D.iiko.discount?`${ok(1,'ii
 <label class="chk" style="margin-bottom:12px"><input type="checkbox" data-p="settings.payOn" ${s.payOn?'checked':''}> Mijozlar uchun onlayn toʻlovni yoqish</label>
 <div class="hint" style="line-height:1.7">Click kabinetiga (Prepare URL va Complete URL): <b style="overflow-wrap:anywhere">${esc(D.pay.url)}/api/pay/click</b><br>Payme kabinetiga (Endpoint URL): <b style="overflow-wrap:anywhere">${esc(D.pay.url)}/api/pay/payme</b></div>
 <div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div></div>
+${payV(ok)}
 <div class="box"><b>Yandex Xaritalar</b> ${ok(D.ymap,D.ymap?'Ulangan':'Ulanmagan')}<div class="hint" style="margin:6px 0 10px">Mijoz joyini xaritadan belgilashi va qoʻlda yozgan manzili aniq topilishi uchun Yandex kaliti kerak. Kalit boʻlmasa oddiy OpenStreetMap xaritasi ishlatiladi (Poytugʻ uchun u kamroq aniq).</div>
 <label class="l">Xarita kaliti (JavaScript API)</label><input data-p="settings.yandexKey" value="${esc(s.yandexKey)}" placeholder="kalit" autocomplete="off">
 <label class="l" style="margin-top:8px">Geokoder kaliti (HTTP Геокодер). Boʻsh qolsa yuqoridagi kalit ishlatiladi</label><input data-p="settings.yandexGeoKey" value="${esc(s.yandexGeoKey)}" placeholder="boʻsh qoldirsa boʻladi" autocomplete="off">
@@ -463,7 +474,7 @@ async function bcSend(test){
 const ordTab=(nw,pr,ar,td)=>`${D.ordering?.closed?`<div class="hl"><b>Yangi buyurtmalar qabul qilinmayapti</b><br>${esc(D.ordering.message)} <button class="btn" data-a="tab" data-i="set">Sozlamalar</button></div>`:''}<div class="st"><div class="box"><b>${nw}</b>Yangi</div><div class="box"><b>${pr}</b>Jarayonda</div><div class="box"><b>${fmt(td.s)}</b>Bugungi tushum · ${td.n} ta yetkazildi</div></div>${chips([['act','Faol buyurtmalar'+(nw+pr?` (${nw+pr})`:'')],['done','Tugagan'+(ar?` (${ar})`:'')]],SUB.orders,'osub')}${SUB.orders==='act'?ordV(false):H(`Yetkazilgan va bekor qilingan buyurtmalar ${D.keep===0?'darhol':D.keep+' kundan keyin'} roʻyxatdan oʻchadi. Statistika esa saqlanib qoladi.`)+ordV(true)}`;
 const siteV=()=>chips([['slides','Bosh sahifa slaydlari'],['gallery','Galereya'],['about','Biz haqimizda']],SUB.site,'ssub')+(SUB.site==='slides'?H('Saytning eng tepasidagi katta rasmli slaydlar. Soʻzni <b>*yulduzcha*</b> ichiga olsangiz, u oltin rangda chiqadi.')+slV():SUB.site==='gallery'?galV():abV());
 function view(){
-  const nw=D.orders.filter(o=>o.st===0&&!wt(o)).length,pr=D.orders.filter(o=>o.st===1||o.st===2).length,ar=D.orders.filter(o=>o.st>=3).length,td=D.today||{n:0,s:0};
+  const nw=D.orders.filter(o=>o.st===0&&!wt(o)&&!o.tst).length,pr=D.orders.filter(o=>o.st===1||o.st===2).length,ar=D.orders.filter(o=>o.st>=3).length,td=D.today||{n:0,s:0};
   const T={orders:'Buyurtmalar'+(nw?` (${nw})`:''),menu:'Menyu',stats:'Statistika',users:customerTab(),bc:'Xabarlar',site:'Sayt',set:'Sozlamalar'};
   A.innerHTML=`<header><b><img src="/favicon.png" alt="">Marakand<small>Boshqaruv paneli</small></b><span><a href="/" target="_blank" rel="noopener">Saytni koʻrish</a> &nbsp; <button class="btn" data-a="lo">Chiqish</button></span></header><div class="w"><div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="btn ${tab===k?'on':''}" data-a="tab" data-i="${k}">${v}</button>`).join('')}</div>
 ${tab==='orders'?ordTab(nw,pr,ar,td):tab==='menu'?menuV():tab==='stats'?stV():tab==='users'?uV():tab==='bc'?bcV():tab==='site'?siteV():setV()}</div>`;
@@ -525,6 +536,13 @@ document.addEventListener('click',e=>{
     else if(a==='bccancel'){await api('/api/admin/bc/cancel',{});toast('Toʻxtatilmoqda');bcLoad()}
     else if(a==='osub'){SUB.orders=t.dataset.i;view()}
     else if(a==='ssub'){SUB.site=t.dataset.i;view()}
+    else if(a==='paysave'){
+      const live=$('pkl').checked;
+      if(live&&!D.pay.panel.live&&!confirm('Ishchi rejimda haqiqiy pul yechiladi. Payme sinovidan toʻliq oʻtdingizmi?'))return;
+      const r=await api('/api/admin/pay/keys',{id:$('pkid').value,tk:$('pktk').value,k:$('pkk').value,field:$('pkf').value,live:live?1:0});
+      D.pay=r.pay;view();toast(r.pay.test?'Saqlandi: sinov rejimi':'Saqlandi: ishchi rejim')}
+    else if(a==='paytest'){const r=await api('/api/admin/pay/test',{});$('pktr').innerHTML=`Sinov buyurtmasi ochildi (3 soat amal qiladi).<br>${esc(r.field)}: <b>${r.id}</b><br>Summa: <b>${r.tiyin}</b> tiyin (${fmt(r.sum)})`}
+    else if(a==='payref'){D.pay=(await api('/api/admin/data')).pay;const x=$('pktr').innerHTML;view();$('pktr').innerHTML=x}
     else if(a==='setsave'){const r=await api('/api/admin/settings',{settings:D.settings});D.settings=r.settings;D.ordering=r.ordering;D.ymap=r.ymap;view();toast('Saqlandi')}
     else if(a==='sadd'){D.slides.push({id:Date.now(),a:1,k:'',h:'Yangi *slayd*',p:'',b:'Menyuni koʻrish',l:'#menu',i1:'',i2:'',ic:'',bt:'',bs:''});view()}
     else if(a==='sdel'){if(confirm('Slayd oʻchirilsinmi?')){D.slides.splice(i,1);view()}}

@@ -266,3 +266,64 @@ test('Server: keshbek toʻlanmagan, bekor boʻlgan va qaytarilgan buyurtmada bal
   assert.equal(await act(w.id, 'dl'), 200);
   assert.equal(await bal(), B2);
 });
+
+// ---------- Kalitlar panelda, sinov rejimi ----------
+test('Payme: sinov va haqiqiy buyurtma bir-birining kaliti bilan toʻlanmaydi', async () => {
+  const s = { t: 1e12, os: [{ id: 1001, t: 1e12, st: 0, ps: 'wait', total: 35000, log: [] }, { id: 1002, t: 1e12, st: 0, ps: 'wait', total: 35000, log: [], tst: 1 }] };
+  let c = { merchant: 'm', key: 'sinov', field: 'buyurtma', test: true };
+  const p = createPayments({ env, conf: () => c, orders: () => s.os, now: () => s.t, save: async () => {}, onPaid: async () => {}, onRefund: async () => {}, log: { error() {} } });
+  const rpc = async (m, id, key, x) => { const r = await p.payme(JSON.stringify({ id: 1, method: m, params: { account: { buyurtma: String(id) }, amount: 3500000, ...x } }), basic(key)); return r.error ? r.error.code : r.result; };
+  assert.equal(await rpc('CheckPerformTransaction', 1001, 'sinov'), -31050);
+  assert.deepEqual(await rpc('CheckPerformTransaction', 1002, 'sinov'), { allow: true });
+  assert.match(p.links(s.os[1]).payme, /^https:\/\/test\.paycom\.uz\//); assert.equal(p.links(s.os[0]).payme, undefined); assert.equal(p.links(s.os[1]).click, undefined);
+  assert.equal((await rpc('CreateTransaction', 1002, 'sinov', { id: 'z', time: 5 })).state, 1);
+  c = { merchant: 'm', key: 'ishchi', field: 'buyurtma', test: false }; p.reload();
+  assert.equal(await rpc('CheckPerformTransaction', 1001, 'sinov'), -32504);
+  assert.deepEqual(await rpc('CheckPerformTransaction', 1001, 'ishchi'), { allow: true });
+  assert.equal(await rpc('CheckPerformTransaction', 1002, 'ishchi'), -31050);
+  assert.equal(await rpc('PerformTransaction', 1002, 'ishchi', { id: 'z' }), -31003);
+  assert.equal(p.recent[0].code, -31003); assert.match(p.recent[0].acc, /buyurtma/);
+  assert.equal((await p.click(clickReq({ merchant_trans_id: '1002' }))).error, -5);
+});
+test('Server: kalit paneldan saqlanadi, qaytarilmaydi, sinov buyurtmasi kassa va statistikaga tushmaydi', async t => {
+  const sent = [], tg = http.createServer((q, r) => { let d = ''; q.on('data', c => { d += c; }); q.on('end', () => { const m = q.url.split('/').at(-1); if (m === 'sendMessage') sent.push(JSON.parse(d)); setTimeout(() => r.end(JSON.stringify({ ok: true, result: m === 'getUpdates' ? [] : { message_id: sent.length, username: 'testbot' } })), m === 'getUpdates' ? 500 : 0); }); });
+  await new Promise(r => tg.listen(0, r));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mk-')), port = 10000 + (process.pid % 9000), base = 'http://127.0.0.1:' + port;
+  const start = async () => {
+    const p = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dir, ADMIN_PASSWORD: 'parol-parol-1', SECRET: 's', BOT_TOKEN: '1:x', CHAT_ID: '-100', TG_API: 'http://127.0.0.1:' + tg.address().port }, stdio: 'ignore' });
+    for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/healthz')).ok) break; } catch { await new Promise(r => setTimeout(r, 50)); } }
+    return p;
+  };
+  let srv = await start();
+  t.after(() => { srv.kill('SIGKILL'); tg.closeAllConnections(); tg.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (u, b, h) => { const r = await fetch(base + u, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) }); return { s: r.status, h: r.headers, j: await r.json() }; };
+  const adm = { cookie: (await post('/api/login', { password: 'parol-parol-1' })).h.get('set-cookie').split(';')[0] };
+  const TK = 'sinov-kaliti@1?', K = 'ishchi-kaliti%2', ID = 'a1'.repeat(12);
+  const keys = x => post('/api/admin/pay/keys', { id: ID, ...x }, adm);
+  const pay = async h => (await (await fetch(base + '/api/cfg', { headers: h || {} })).json()).pay;
+  const rpc = async (method, params, k) => (await fetch(base + '/api/pay/payme', { method: 'POST', headers: { authorization: basic(k) }, body: JSON.stringify({ id: 1, method, params }) })).json();
+  assert.equal((await post('/api/admin/pay/keys', { id: ID, tk: TK })).s, 401);
+  assert.equal((await post('/api/admin/pay/test', {})).s, 401);
+  assert.equal((await post('/api/admin/pay/test', {}, adm)).s, 409);
+  assert.equal((await keys({ id: 'xato', tk: TK })).s, 400);
+  assert.equal((await keys({})).s, 400);
+  assert.equal((await keys({ tk: TK, live: 1 })).s, 400);
+  assert.equal((await keys({ tk: TK })).j.pay.test, true);
+  await post('/api/admin/settings', { settings: { payOn: 1 } }, adm);
+  assert.deepEqual(await pay(), [], 'sinov rejimi mijozga koʻrinmaydi'); assert.deepEqual(await pay(adm), ['payme']);
+  srv.kill('SIGKILL'); srv = await start(); // kalit saqlanib qoladi
+  const o = (await post('/api/admin/pay/test', {}, adm)).j, a = { account: { order_id: String(o.id) }, amount: o.tiyin };
+  assert.equal((await rpc('CheckPerformTransaction', a, 'xato-kalit')).error.code, -32504);
+  assert.equal((await rpc('CreateTransaction', { id: 'q', time: Date.now(), ...a }, TK)).result.state, 1);
+  assert.equal((await rpc('PerformTransaction', { id: 'q' }, TK)).result.state, 2);
+  assert.equal((await rpc('CancelTransaction', { id: 'q', reason: 5 }, TK)).result.state, -2);
+  await new Promise(r => setTimeout(r, 250));
+  const adminMsgs = sent.filter(m => String(m.chat_id) === '-100');
+  assert.equal(adminMsgs.length, 2); assert.ok(adminMsgs.every(m => /SINOV/.test(m.text)));
+  const raw = await (await fetch(base + '/api/admin/data', { headers: adm })).text(), d = JSON.parse(raw);
+  assert.ok(!raw.includes(TK)); assert.deepEqual([d.pay.panel.tk, d.pay.panel.k], [true, false]);
+  assert.deepEqual([d.today.n, d.today.c, d.orders.find(x => x.id === o.id).st], [0, 0, 4]);
+  assert.equal((await keys({ k: K, live: 1 })).j.pay.test, false);
+  assert.deepEqual(await pay(), ['payme']);
+  assert.equal((await rpc('CheckPerformTransaction', a, TK)).error.code, -32504);
+});

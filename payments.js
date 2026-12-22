@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const NAMES = { click: 'Click', payme: 'Payme' };
 const TX_LIFE = 43200000; // Payme qoidasi: 12 soat
 const ORDER_LIFE = 30 * 60000; // toʻlanmagan buyurtma 30 daqiqadan keyin bekor boʻladi
+const TEST_LIFE = 3 * 3600000; // sinov buyurtmasi (o.tst) 3 soat turadi
 const TX_GRACE = 10 * 60000; // mijoz ayni paytda toʻlayotgan boʻlsa, yana kutamiz
 
 const same = (a, b) => {
@@ -19,12 +20,26 @@ const waiting = o => o.ps === 'wait' && o.st === 0;
 const payText = o => (o.ps === 'paid' ? `TO'LANGAN (${o.pay}): ${o.total} so'm${o.fee ? `, yetkazish ${o.fee} so'm shu ichida` : ''}. Mijozdan pul olinmaydi`
   : `To'lov: ${o.pay || 'Naqd'}`);
 
-function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, log = console }) {
+// conf() — admin paneldan kiritilgan Payme sozlamasi {merchant, key, field, test} yoki null (unda env ishlatiladi)
+function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null, now = Date.now, log = console }) {
   const v = k => String(env[k] || '').trim();
   const C = { service: v('CLICK_SERVICE_ID'), merchant: v('CLICK_MERCHANT_ID'), key: v('CLICK_SECRET_KEY') };
-  const P = { merchant: v('PAYME_MERCHANT_ID'), key: v('PAYME_KEY'), field: v('PAYME_ACCOUNT_FIELD') || 'order_id', url: (v('PAYME_CHECKOUT_URL') || 'https://checkout.paycom.uz').replace(/\/+$/, '') };
-  const on = { click: !!(C.service && C.merchant && C.key), payme: !!(P.merchant && P.key) };
-  const methods = Object.keys(on).filter(k => on[k]);
+  const envUrl = (v('PAYME_CHECKOUT_URL') || 'https://checkout.paycom.uz').replace(/\/+$/, '');
+  const payCfg = () => {
+    const c = conf();
+    if (c) return { merchant: c.merchant, key: c.key, field: c.field || 'order_id', test: !!c.test, url: c.test ? 'https://test.paycom.uz' : 'https://checkout.paycom.uz' };
+    return { merchant: v('PAYME_MERCHANT_ID'), key: v('PAYME_KEY'), field: v('PAYME_ACCOUNT_FIELD') || 'order_id', url: envUrl, test: /\/\/test\./.test(envUrl) };
+  };
+  let P, on, methods;
+  function reload() {
+    P = payCfg();
+    on = { click: !!(C.service && C.merchant && C.key), payme: !!(P.merchant && P.key) };
+    methods = Object.keys(on).filter(k => on[k]);
+  }
+  reload();
+  // Sinov buyurtmasi faqat sinov kaliti bilan, haqiqiy buyurtma faqat ishchi kalit bilan toʻlanadi
+  const fits = o => !!o.tst === P.test;
+  const recent = []; // oxirgi Payme soʻrovlari (panelda koʻrsatish uchun, xotirada)
 
   const find = id => (/^\d{1,12}$/.test(String(id ?? '')) ? orders().find(o => o.id === +id && o.ps) : undefined);
   const findTx = (s, test) => { for (const o of orders()) for (const t of o.pt || []) if (t.s === s && test(t)) return { o, t }; return null; };
@@ -46,8 +61,8 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
   // ---------- Mijoz uchun havolalar ----------
   function links(o, { back = '', lang = 'uz' } = {}) {
     const r = {};
-    if (on.click) r.click = 'https://my.click.uz/services/pay?' + new URLSearchParams({ service_id: C.service, merchant_id: C.merchant, amount: o.total.toFixed(2), transaction_param: String(o.id), ...(back ? { return_url: back } : {}) });
-    if (on.payme) r.payme = P.url + '/' + Buffer.from([`m=${P.merchant}`, `ac.${P.field}=${o.id}`, `a=${o.total * 100}`, `l=${lang === 'ru' ? 'ru' : 'uz'}`, ...(back ? [`c=${back}`] : [])].join(';')).toString('base64');
+    if (on.click && !o.tst) r.click = 'https://my.click.uz/services/pay?' + new URLSearchParams({ service_id: C.service, merchant_id: C.merchant, amount: o.total.toFixed(2), transaction_param: String(o.id), ...(back ? { return_url: back } : {}) });
+    if (on.payme && fits(o)) r.payme = P.url + '/' + Buffer.from([`m=${P.merchant}`, `ac.${P.field}=${o.id}`, `a=${o.total * 100}`, `l=${lang === 'ru' ? 'ru' : 'uz'}`, ...(back ? [`c=${back}`] : [])].join(';')).toString('base64');
     return r;
   }
 
@@ -62,7 +77,7 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
     if (b.service_id !== C.service || !same(sign, b.sign_string.toLowerCase())) return ck(b, -1, 'SIGN CHECK FAILED!');
     if (!done && b.action !== '0') return ck(b, -3, 'Action not found');
     const o = find(b.merchant_trans_id);
-    if (!o) return ck(b, -5, 'User does not exist');
+    if (!o || o.tst) return ck(b, -5, 'User does not exist');
     const bad = Math.abs(Number(b.amount) - o.total) < 0.01 ? null : ck(b, -2, 'Incorrect parameter amount');
     const cancelled = ck(b, -9, 'Transaction cancelled');
     try {
@@ -104,12 +119,12 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
   };
   const payable = p => {
     const o = find((p.account || {})[P.field]);
-    if (!o) throw E.order();
+    if (!o || !fits(o)) throw E.order();
     if (!waiting(o)) throw E.closed();
     if (p.amount !== o.total * 100) throw E.amount();
     return o;
   };
-  const byId = id => { const r = typeof id === 'string' && id ? findTx('payme', t => t.id === id) : null; if (!r) throw E.tx(); return r; };
+  const byId = id => { const r = typeof id === 'string' && id ? findTx('payme', t => t.id === id) : null; if (!r || !fits(r.o)) throw E.tx(); return r; };
   const view = t => ({ create_time: t.ct, perform_time: t.pt, cancel_time: t.xt, transaction: String(t.n), state: t.st, reason: t.rs ?? null });
   const cancelTx = (o, t, reason) => commit(o, () => {
     const paid = t.st === 2;
@@ -122,6 +137,7 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
       if (typeof p.id !== 'string' || !p.id || !Number.isFinite(p.time)) throw E.bad();
       const old = findTx('payme', t => t.id === p.id);
       if (old) {
+        if (!fits(old.o)) throw E.no();
         if (old.t.st !== 1) throw E.no();
         if (now() - old.t.ct > TX_LIFE) { await cancelTx(old.o, old.t, 4); throw E.no(); }
         return { create_time: old.t.ct, transaction: String(old.t.n), state: 1 };
@@ -155,7 +171,7 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
     GetStatement(p) {
       if (!Number.isFinite(p.from) || !Number.isFinite(p.to)) throw E.bad();
       const r = [];
-      for (const o of orders()) for (const t of o.pt || []) if (t.s === 'payme' && t.tm >= p.from && t.tm <= p.to) r.push({ id: t.id, time: t.tm, amount: t.am, account: { [P.field]: String(o.id) }, ...view(t) });
+      for (const o of orders()) if (fits(o)) for (const t of o.pt || []) if (t.s === 'payme' && t.tm >= p.from && t.tm <= p.to) r.push({ id: t.id, time: t.tm, amount: t.am, account: { [P.field]: String(o.id) }, ...view(t) });
       return { transactions: r.sort((a, b) => a.time - b.time) };
     },
   };
@@ -163,9 +179,16 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
   let chain = Promise.resolve();
   function payme(text, auth) {
     // Navbat bilan: bitta buyurtmaga bir vaqtda ikki tranzaksiya ochilmasin
-    const r = chain.then(() => run(text, auth));
+    const r = chain.then(() => run(text, auth)).then(x => { note(text, x); return x; });
     chain = r.catch(() => {});
     return r;
+  }
+  function note(text, res) {
+    let b = {};
+    try { b = JSON.parse(text) || {}; } catch {}
+    const acc = b.params && b.params.account;
+    recent.unshift({ t: now(), m: String(b.method || '?').slice(0, 40), acc: acc ? JSON.stringify(acc).slice(0, 80) : '', code: res.error ? res.error.code : 0 });
+    recent.length = Math.min(recent.length, 12);
   }
   async function run(text, auth) {
     let id = null;
@@ -185,7 +208,7 @@ function createPayments({ env, orders, save, onPaid, onRefund, now = Date.now, l
   }
 
   // Muddati oʻtgan, toʻlanmagan buyurtmalar
-  const expired = () => orders().filter(o => waiting(o) && now() - o.t > ORDER_LIFE && !(o.pt || []).some(t => t.st === 1 && now() - t.ct < TX_GRACE));
-  return { on, methods, links, click, payme, expired, live, find };
+  const expired = () => orders().filter(o => waiting(o) && now() - o.t > (o.tst ? TEST_LIFE : ORDER_LIFE) && !(o.pt || []).some(t => t.st === 1 && now() - t.ct < TX_GRACE));
+  return { get on() { return on; }, get methods() { return methods; }, get test() { return P.test; }, recent, reload, links, click, payme, expired, live, find };
 }
 module.exports = { createPayments, waiting, payText, NAMES };

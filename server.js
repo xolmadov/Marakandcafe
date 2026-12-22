@@ -38,10 +38,16 @@ const cleanSettings=s=>{s=s||{};return{
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
   phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,payOn:s.payOn&&s.payOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
-let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},lastId:1000,ord:{ids:[],cats:[]}};
+let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},paykeys:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
 // Onlayn toʻlov sozlamadan yoqiladi. Oʻchiq paytda uni faqat panelga kirgan admin koʻradi (sinab koʻrish uchun)
-const payMethods=req=>cfgFull().payOn||(req&&authed(req))?PAY.methods:[];
+// Payme sinov kaliti turganda Payme mijozlarga umuman koʻrinmaydi
+const payMethods=req=>req&&authed(req)?PAY.methods:cfgFull().payOn?PAY.methods.filter(k=>k!=='payme'||!PAY.test):[];
+// Payme kalitlari paneldan kiritiladi va faqat serverda turadi: panelga ham qaytarilmaydi
+const keyIn=x=>typeof x==='string'&&/^[\x21-\x7e]{8,100}$/.test(x.trim())?x.trim():'';
+const cleanPay=x=>{x=x&&typeof x==='object'?x:{};return{id:/^[a-f0-9]{24}$/i.test(x.id||'')?x.id:'',field:/^[\w-]{1,40}$/.test(x.field||'')?x.field:'order_id',tk:keyIn(x.tk),k:keyIn(x.k),live:x.live?1:0}};
+const payConf=()=>{const p=db.paykeys;return p&&p.id?{merchant:p.id,key:p.live?p.k:p.tk,field:p.field,test:!p.live}:null};
+const payAdm=()=>{const p=cleanPay(db.paykeys);return{...PAY.on,url:WA||SITE||'',test:PAY.test,recent:PAY.recent,panel:{id:p.id,field:p.field,tk:!!p.tk,k:!!p.k,live:p.live}}};
 const cfgPub=req=>{const c=cfgFull();return{pay:payMethods(req),payMin:PAY_MIN,ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,pkOn:c.pkOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
 const UA='MarakandCafe/1.0',OSRM=(E.OSRM_URL||'https://router.project-osrm.org').replace(/\/+$/,''),YGEO=E.YANDEX_GEO_URL||'https://geocode-maps.yandex.ru/1.x/',NOM=(E.NOMINATIM_URL||'https://nominatim.openstreetmap.org').replace(/\/+$/,''),MAXKM=+E.DELIVERY_MAX_KM||60;
@@ -171,7 +177,7 @@ async function sbUpload(name,buf){await sbFetch(`${SB.u}/storage/v1/object/${SB.
 // Tugagan buyurtmalar KEEP kundan keyin oʻchadi; ularning summasi kunlik statistikaga (db.stats) yigʻib qoʻyiladi
 let statsDirty=false;
 function fold(o){
-  if(!o.done||(o.st!==3&&o.st!==4)||o.ps==='wait')return; // toʻlanmay qolgan buyurtma statistikaga kirmaydi
+  if(!o.done||(o.st!==3&&o.st!==4)||o.ps==='wait'||o.tst)return; // toʻlanmay qolgan buyurtma statistikaga kirmaydi
   const k=dkey(o.done),d=db.stats[k]||(db.stats[k]={n:0,s:0,c:0,it:{}});
   if(o.st===3){d.n++;d.s+=DC.net(o);d.f=(d.f||0)+(o.fee||0);for(const i of o.items){const x=d.it[i.n]||(d.it[i.n]=[0,0]);x[0]+=i.q;x[1]+=i.p*i.q}}else d.c++;
   statsDirty=true;
@@ -192,7 +198,7 @@ function statsRange(from,to){
   const dish=(name,q,s)=>{const x=top.get(name)||{n:name,q:0,s:0};x.q+=q;x.s+=s;top.set(name,x)};
   for(const[k,d]of Object.entries(db.stats))if(days.has(k)){put(k,d.n,d.s,d.c,d.f||0);for(const[name,v]of Object.entries(d.it||{}))dish(name,v[0],v[1])}
   for(const o of db.orders){
-    if(!o.done||o.ps==='wait')continue;const k=dkey(o.done);if(!days.has(k))continue;
+    if(!o.done||o.ps==='wait'||o.tst)continue;const k=dkey(o.done);if(!days.has(k))continue;
     if(o.st===3){put(k,1,DC.net(o),0,o.fee||0);for(const i of o.items)dish(i.n,i.q,i.p*i.q)}else if(o.st===4)put(k,0,0,1);
   }
   const arr=[...days.values()],n=arr.reduce((a,d)=>a+d.n,0),s=arr.reduce((a,d)=>a+d.s,0),c=arr.reduce((a,d)=>a+d.c,0),f=arr.reduce((a,d)=>a+d.f,0);
@@ -314,6 +320,7 @@ function transition(o,k,by){
   const r=by.r,cur=o.st,bad=msg=>({ok:false,msg});
   if(cur===3)return bad('Buyurtma allaqachon yetkazilgan');
   if(cur===4)return bad('Buyurtma bekor qilingan');
+  if(o.tst&&k!=='cx')return bad('Bu sinov buyurtmasi');
   if(payWaiting(o)&&k!=='cx')return bad('Mijoz hali toʻlamagan');
   if(r==='a'||r==='p'){
     if(k==='acc'){if(cur!==0)return bad('Buyurtma allaqachon qabul qilingan')}
@@ -367,7 +374,7 @@ function cashback(o){
 async function after(o,k,saved=false){
   if(cashback(o))saved=false;
   if(!saved)await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
-  await Promise.allSettled([renderChats(o),notifyUser(o,k),k==='cx'&&o.ps==='paid'?payAlert(`⚠️ Buyurtma #${o.id} bekor qilindi, lekin mijoz ${fmtN(o.total)} soʻmni ${o.pay} orqali toʻlagan. Pulni ${o.pay} kabinetidan qaytaring.`):null]);
+  await Promise.allSettled([renderChats(o),notifyUser(o,k),k==='cx'&&o.ps==='paid'&&!o.tst?payAlert(`⚠️ Buyurtma #${o.id} bekor qilindi, lekin mijoz ${fmtN(o.total)} soʻmni ${o.pay} orqali toʻlagan. Pulni ${o.pay} kabinetidan qaytaring.`):null]);
   if(KEEP===0&&o.st>=3)await purge().catch(()=>{});
 }
 // ---- Onlayn toʻlov (Click, Payme) ----
@@ -384,12 +391,15 @@ async function dispatchOrder(o){
   try{if(!o.tg){o.tg=await tg(o);await saveOrder(o)}}catch(e){console.error('Buyurtmani yangilash xatosi:',e.message)}
   if(IK.orders&&!o.ik)await iikoSend(o);
 }
-const PAY=createPayments({env:E,orders:()=>db.orders,save:saveOrder,
-  onPaid:async o=>{const x=o.uid&&db.users[o.uid];if(x){x.n++;saveUser(x)}void notifyUser(o,'paid');await dispatchOrder(o)},
+const PAY=createPayments({env:E,conf:payConf,orders:()=>db.orders,save:saveOrder,
+  onPaid:async o=>{
+    if(o.tst)return void payAlert(`🧪 SINOV: Payme sinov toʻlovi #${o.id} oʻtdi. Bu haqiqiy buyurtma emas, kassaga yuborilmadi.`);
+    const x=o.uid&&db.users[o.uid];if(x){x.n++;saveUser(x)}void notifyUser(o,'paid');await dispatchOrder(o)},
   onRefund:async o=>{
     // Yoʻlga chiqmagan buyurtma pul qaytarilganda bekor boʻladi
     const cancel=o.st<2;
     if(cancel)await sysCancel(o,'Payme');
+    if(o.tst)return void payAlert(`🧪 SINOV: Payme sinov toʻlovi #${o.id} qaytarildi.`);
     await payAlert(`↩️ Buyurtma #${o.id}: ${fmtN(o.total)} soʻm ${o.pay} orqali mijozga qaytarildi.`+(cancel?' Buyurtma bekor boʻldi, kassada ham bekor qiling.':''));
     await Promise.allSettled([renderChats(o),notifyUser(o,'back')]);
   }});
@@ -401,10 +411,11 @@ async function payCancel(o,by){
   await sysCancel(o,by);
   return true;
 }
-async function payExpire(){for(const o of PAY.expired())await sysCancel(o,'Toʻlov muddati tugadi')}
+async function payExpire(){for(const o of PAY.expired())await sysCancel(o,'Toʻlov muddati tugadi');
+  for(const o of db.orders)if(o.tst&&o.ps==='paid'&&o.st<3&&Date.now()-o.t>3*36e5)await sysCancel(o,'Sinov tugadi')}
 // Server toʻlovdan keyin, buyurtma kassaga yetmasdan oʻchib qolgan boʻlsa — davom ettiramiz
 async function payRecover(){
-  for(const o of db.orders)if(o.ps==='paid'&&o.st<2&&(!o.tg&&tgOn()||IK.orders&&(!o.ik||o.ik.st==='wait'))){
+  for(const o of db.orders)if(o.ps==='paid'&&!o.tst&&o.st<2&&(!o.tg&&tgOn()||IK.orders&&(!o.ik||o.ik.st==='wait'))){
     // Yuborish yarmida uzilgan: kassaga tushgan-tushmagani nomaʼlum, ikki marta yubormaymiz
     if(o.ik&&o.ik.st==='wait'){o.ik={st:'err',t:Date.now(),err:'Server qayta yondi. Kassada tekshiring, tushmagan boʻlsa qayta yuboring'};await saveOrder(o).catch(()=>{});await renderChats(o)}
     await dispatchOrder(o);
@@ -672,7 +683,7 @@ const server=http.createServer(async(req,res)=>{try{
         .sort((a,b)=>Number(!!b.unread)-Number(!!a.unread)||Math.max(b.last,b.t1)-Math.max(a.last,a.t1));
       return send(res,200,{total:users.length,users});
     }
-    if(u==='/api/admin/data')return authed(req)?send(res,200,{unread:Object.keys(db.inboxes).reduce((total,id)=>total+customerBot.summary(id).unread,0),menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,cb:CB.totals(db.users),tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},pay:{...PAY.on,url:WA||SITE||''},today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
+    if(u==='/api/admin/data')return authed(req)?send(res,200,{unread:Object.keys(db.inboxes).reduce((total,id)=>total+customerBot.summary(id).unread,0),menu:IK.on?menuSrc().map(admItem):db.menu,cats:catsAll(),iiko:IK.on?IK.status():null,ordering:hours.availability(cfgFull()),settings:cfgFull(),ymap:!!cfgPub().yandexKey,orders:db.orders.slice(-300),slides:db.slides,gallery:db.gallery,about:db.about,cb:CB.totals(db.users),tg:{on:tgOn(),courier:!!CH_C,bot:BOT.un,mode:BOT.mode,app:WA},pay:payAdm(),today:statsRange(dkey(Date.now()),dkey(Date.now())).tot,db:SB?'supabase':'local',keep:KEEP}):send(res,401,{error:'Ruxsat yoʻq'});
     res.writeHead(404,{'content-type':'text/plain; charset=utf-8'});return res.end('404 — sahifa topilmadi');
   }
   if(M!=='POST')return res.writeHead(405).end();
@@ -758,7 +769,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(+b.dp>0&&!dp)return send(res,409,{error:'Birinchi buyurtma chegirmasi bu raqamga qoʻllanmaydi. Yangi summani tekshirib, qayta bosing.',nofirst:1});
     const all=sub-disc-cbu+fee;
     if(online&&all<PAY_MIN)return send(res,409,{error:'Bu summa uchun onlayn toʻlov ishlamaydi. Naqd toʻlovni tanlang'});
-    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:online?PAYN[online]:'Naqd',...(online?{ps:'wait',k:crypto.randomBytes(16).toString('hex'),lg:b.lang==='ru'?'ru':'uz'}:{}),items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:all,...(pk?{pk}:{}),st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
+    const o={id:++db.lastId,t:now,name,phone,addr,note:cl(b.note,300),pay:online?PAYN[online]:'Naqd',...(online?{ps:'wait',k:crypto.randomBytes(16).toString('hex'),lg:b.lang==='ru'?'ru':'uz',...(online==='payme'&&PAY.test?{tst:1}:{})}:{}),items,sub,fee,km:dq.km||0,...(disc?{disc,dp}:{}),...(cbu?{cbu}:{}),total:all,...(pk?{pk}:{}),st:0,tg:null,log:[{k:'new',t:now}],m:{},...(tu?{uid:tu.id}:{}),...(gp?{lat:gp.lat,lng:gp.lng}:{}),...(dq.src?{ls:dq.src}:{}),...(dq.src==='addr'&&dq.apx?{ax:1}:{}),...(dq.est?{es:1}:{})};
     L.push(now);ordT.set(ip,L);db.orders.push(o);
     if(tu){const x=touchUser(tu,true);if(!online)x.n++;CB.spend(x,o);x.ph=phone;if(!pk)x.ad=addr;x.t1=now;saveUser(x)}
     if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
@@ -829,6 +840,29 @@ const server=http.createServer(async(req,res)=>{try{
   }
   if(u==='/api/admin/bc/send')return bcStart(b,res);
   if(u==='/api/admin/bc/cancel'){if(bc.job&&bc.job.state==='running')bc.job.cancel=true;return send(res,200,{ok:1})}
+  // Payme: boʻsh qoldirilgan kalit oʻzgarmaydi
+  if(u==='/api/admin/pay/keys'){
+    const old=cleanPay(db.paykeys),bad=e=>send(res,400,{error:e}),t=x=>String(x??'').trim();
+    if(!/^[a-f0-9]{24}$/i.test(t(b.id)))return bad('Kassa ID 24 ta belgidan iborat boʻladi (0-9, a-f). Tekshirib qayta kiriting');
+    if(t(b.field)&&!/^[\w-]{1,40}$/.test(t(b.field)))return bad('Rekvizit nomi notoʻgʻri');
+    for(const k of['tk','k'])if(t(b[k])&&!keyIn(b[k]))return bad('Kalit notoʻgʻri koʻchirilgan: ichida boʻsh joy yoki begona belgi bor');
+    const next=cleanPay({id:t(b.id),field:t(b.field)||'order_id',tk:t(b.tk)||old.tk,k:t(b.k)||old.k,live:b.live});
+    if(!next.live&&!next.tk)return bad('Sinov rejimi uchun TEST KEY ni kiriting');
+    if(next.live&&!next.k)return bad('Ishchi rejim uchun ishchi KEY ni kiriting');
+    if(next.live&&next.k===next.tk)return bad('Ishchi KEY va TEST KEY bir xil boʻlmasligi kerak');
+    db.paykeys=next;
+    try{await saveK('paykeys')}catch(e){db.paykeys=old;return fail(res,e)}
+    PAY.reload();
+    return send(res,200,{ok:1,pay:payAdm()});
+  }
+  if(u==='/api/admin/pay/test'){
+    if(!PAY.on.payme||!PAY.test)return send(res,409,{error:'Avval TEST KEY bilan sinov rejimini saqlang'});
+    const t=Date.now(),o={id:++db.lastId,t,name:'SINOV',phone:'-',addr:'Payme sinovi',note:'',pay:'Payme',ps:'wait',k:crypto.randomBytes(16).toString('hex'),lg:'uz',tst:1,items:[],sub:5000,fee:0,km:0,total:5000,st:0,tg:null,log:[{k:'new',t}],m:{}};
+    db.orders.push(o);
+    if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
+    try{await saveOrder(o)}catch(e){db.orders=db.orders.filter(x=>x!==o);return fail(res,e)}
+    return send(res,200,{ok:1,id:o.id,sum:o.total,tiyin:o.total*100,field:db.paykeys.field||'order_id',link:PAY.links(o).payme});
+  }
   if(u==='/api/admin/settings'&&b.settings&&typeof b.settings==='object'){
     const next={...cfgFull(),...b.settings};
     if(!hours.valid(next))return send(res,400,{error:'Ochilish va yopilish vaqtlarini HH:MM formatida, bir-biridan farqli kiriting.'});
@@ -875,6 +909,7 @@ async function boot(){
     {const r=rows.find(x=>x.key==='ord');if(r&&r.value&&typeof r.value==='object')db.ord={ids:Array.isArray(r.value.ids)?r.value.ids:[],cats:Array.isArray(r.value.cats)?r.value.cats:[]}}
     {const v=g('cats');if(v)db.cats=cleanCats(v);else{db.cats=cleanCats(db.menu.map(m=>m.c));await saveK('cats').catch(e=>console.error('Boshlangʻich maʼlumotni yozib boʻlmadi:',e.message))}}
     {const r=rows.find(x=>x.key==='settings');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.settings=cleanSettings(r.value)}
+    {const r=rows.find(x=>x.key==='paykeys');if(r)db.paykeys=cleanPay(r.value)}
     for(const r of rows)if(/^inbox:\d+$/.test(r.key))db.inboxes[r.key.slice(6)]=r.value;
     for(const r of rows)if(String(r.key).startsWith('user:')&&r.value&&r.value.id)db.users[r.value.id]=r.value;
     {const r=rows.find(x=>x.key==='stats');if(r&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value))db.stats=r.value}
@@ -882,7 +917,7 @@ async function boot(){
     const mt=rows.find(x=>x.key==='meta');db.lastId=Math.max(1000,(mt&&mt.value&&+mt.value.lastId)||0);
     await sbFetch(`${SB.u}/storage/v1/bucket`,{method:'POST',headers:sbh({'content-type':'application/json'}),body:JSON.stringify({id:SB.b,name:SB.b,public:true})},1).catch(()=>{});
     setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()}).catch(e=>console.error('Supabase keep-alive:',e.message)),6*36e5);
-  }else{try{const d=JSON.parse(fs.readFileSync(DB,'utf8'));for(const k of['menu','slides','gallery'])if(Array.isArray(d[k]))db[k]=d[k];if(d.ord&&typeof d.ord==='object')db.ord={ids:Array.isArray(d.ord.ids)?d.ord.ids:[],cats:Array.isArray(d.ord.cats)?d.ord.cats:[]};if(d.about&&typeof d.about==='object')db.about=cleanAbout(d.about);db.cats=cleanCats(Array.isArray(d.cats)?d.cats:db.menu.map(m=>m.c));if(d.settings&&typeof d.settings==='object')db.settings=cleanSettings(d.settings);if(d.inboxes)db.inboxes=d.inboxes;if(d.users&&typeof d.users==='object'&&!Array.isArray(d.users))db.users=d.users;if(d.stats&&typeof d.stats==='object'&&!Array.isArray(d.stats))db.stats=d.stats;if(Array.isArray(d.orders))db.orders=d.orders;db.lastId=Math.max(1000,+d.lastId||0)}catch{}gc()}
+  }else{try{const d=JSON.parse(fs.readFileSync(DB,'utf8'));for(const k of['menu','slides','gallery'])if(Array.isArray(d[k]))db[k]=d[k];if(d.ord&&typeof d.ord==='object')db.ord={ids:Array.isArray(d.ord.ids)?d.ord.ids:[],cats:Array.isArray(d.ord.cats)?d.ord.cats:[]};if(d.about&&typeof d.about==='object')db.about=cleanAbout(d.about);db.cats=cleanCats(Array.isArray(d.cats)?d.cats:db.menu.map(m=>m.c));if(d.settings&&typeof d.settings==='object')db.settings=cleanSettings(d.settings);db.paykeys=cleanPay(d.paykeys);if(d.inboxes)db.inboxes=d.inboxes;if(d.users&&typeof d.users==='object'&&!Array.isArray(d.users))db.users=d.users;if(d.stats&&typeof d.stats==='object'&&!Array.isArray(d.stats))db.stats=d.stats;if(Array.isArray(d.orders))db.orders=d.orders;db.lastId=Math.max(1000,+d.lastId||0)}catch{}gc()}
   for(const m of db.menu)if(!db.cats.includes(m.c))db.cats.push(m.c);
   db.lastId=Math.max(db.lastId,...db.orders.map(o=>+o.id||0),1000);db.orders.forEach(o=>{if(o.st>=3&&!o.done)o.done=Date.now()});
   await purge();setInterval(()=>purge().catch(()=>{}),36e5).unref();
@@ -890,6 +925,7 @@ async function boot(){
   if(/^https:\/\//.test(E.RENDER_EXTERNAL_URL||''))setInterval(()=>fetch(E.RENDER_EXTERNAL_URL.replace(/\/+$/,'')+'/healthz',{signal:AbortSignal.timeout(15000)}).catch(()=>{}),10*6e4).unref();
   // Supabase bepul loyihasi 1 hafta harakatsiz qolsa pauza boʻladi: kuniga ikki marta yengil soʻrov yuboramiz
   if(SB)setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()},1).catch(()=>{}),12*36e5).unref();
+  PAY.reload();
   await payExpire();setInterval(()=>payExpire().catch(e=>console.error('Toʻlov muddati:',e.message)),6e4).unref();
   void payRecover().catch(e=>console.error('Toʻlangan buyurtmani davom ettirish xatosi:',e.message));
   IK.start().catch(e=>console.error('iiko ishga tushmadi:',e.message));
