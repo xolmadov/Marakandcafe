@@ -152,7 +152,7 @@ async function load(first){
 }
 function setP(o,p,v){const k=p.split('.');let c=o;for(let i=0;i<k.length-1;i++)c=c[k[i]];c[k[k.length-1]]=v}
 const onEdit=e=>{const t=e.target;if(!t.dataset||!t.dataset.p||!D)return;setP(D,t.dataset.p,t.type==='checkbox'?(t.checked?1:0):t.type==='number'?+t.value:t.value);if(t.dataset.p.indexOf('menu.')===0){markDirty();if(e.type==='change'&&t.tagName==='SELECT'&&/^menu\.\d+\.c$/.test(t.dataset.p)&&$('ml')){openCatKey(t.value);$('ml').innerHTML=mlist()}}};
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='uq'){US.q=t.value;$('ul').innerHTML=ulist()}if(t.id==='bct'){BC.text=t.value;const n=$('bcn');if(n)n.textContent=t.value.length+' / 4096'}});document.addEventListener('change',e=>{if(e.target.id==='bcm')BC.menu=e.target.checked});document.addEventListener('input',e=>{if(e.target.id==='msq'){MQ=e.target.value;$('ml').innerHTML=mlist()}});document.addEventListener('input',onEdit);document.addEventListener('change',onEdit);
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='uq'){US.q=t.value;$('ul').innerHTML=ulist()}if(t.id==='bct'){BC.text=t.value;const n=$('bcn');if(n)n.textContent=t.value.length+' / 4096'}});document.addEventListener('change',e=>{if(e.target.id==='bcm')BC.menu=e.target.checked;if(e.target.id==='bci')BC.invite=e.target.checked});document.addEventListener('input',e=>{if(e.target.id==='msq'){MQ=e.target.value;$('ml').innerHTML=mlist()}});document.addEventListener('input',onEdit);document.addEventListener('change',onEdit);
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.cat===undefined||!D)return;const i=+t.dataset.cat,old=D.cats[i],nv=t.value.trim().slice(0,30);
   if(!nv||D.cats.some((c,k)=>k!==i&&c.toLowerCase()===nv.toLowerCase())){t.value=old;toast(!nv?'Nom boʻsh boʻlishi mumkin emas':'Bunday kategoriya allaqachon bor',true);return}
   D.menu.forEach(m=>{if(m.c===old)m.c=nv});D.cats[i]=nv;markDirty();view()});
@@ -418,7 +418,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='reply')US.drafts.set(US.id,{text:e.target.value,key:crypto.randomUUID()});
 });
 /* ---- xabar yuborish (botdagi mijozlarga) ---- */
-let BC={mine:0,fid:'',name:'',kind:'',size:0,prev:'',text:'',menu:true,info:null,busy:false};
+let BC={mine:0,fid:'',name:'',kind:'',size:0,prev:'',text:'',menu:true,invite:false,info:null,busy:false};
 const KN={photo:'Rasm',video:'Video',animation:'GIF',doc:'Fayl',text:'Matn'};
 const dataToBlob=d=>{const[h,b]=d.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})};
 const bcStatus=()=>{
@@ -433,6 +433,7 @@ const bcV=()=>{const i=BC.info||{audience:0,total:0,bot:true};return `${H('Botga
 <label class="l" style="margin-top:14px">Rasm yoki video (ixtiyoriy)</label>
 ${BC.busy?'<div class="hint" id="bcup" style="margin:6px 0">Yuklanmoqda…</div>':BC.fid?`<div class="bcf">${BC.prev?`<img src="${BC.prev}" alt="">`:''}<div style="flex:1;min-width:0"><b style="word-break:break-all">${esc(BC.name)}</b><small>${KN[BC.kind]||'Fayl'} · ${BC.size<1048576?Math.round(BC.size/1024)+' KB':(BC.size/1048576).toFixed(1)+' MB'}</small></div><button class="btn d" data-a="bcx">Olib tashlash</button></div>`:'<button class="btn" data-a="bcpick">+ Rasm yoki video tanlash</button><div class="hint" style="margin:6px 0 0">Video 48 MB gacha (MP4 tavsiya etiladi).</div>'}
 <label class="chk" style="margin-top:14px"><input type="checkbox" id="bcm" ${BC.menu?'checked':''}> Xabar tagiga «Menyuni ochish» tugmasini qoʻshish</label>
+<label class="chk" style="margin-top:10px"><input type="checkbox" id="bci" ${BC.invite?'checked':''}> Ostiga «Doʻstni taklif qilish» tugmasini qoʻshish (faqat shu xabarga)</label>
 <div class="r" style="margin-top:16px;gap:8px;flex-wrap:wrap"><button class="btn" data-a="bctest">Sinab koʻrish (admin guruhiga)</button><button class="btn p" data-a="bcgo">Hammaga yuborish</button></div></div>
 <div id="bcst">${bcStatus()}</div>`};
 async function bcLoad(){
@@ -455,9 +456,9 @@ async function bcAttach(f){
 async function bcSend(test){
   const text=BC.text.trim();if(!text&&!BC.fid)throw new Error('Xabar matnini yozing yoki rasm/video tanlang');
   if(!test&&!confirm(`${BC.info?BC.info.audience:0} ta mijozga xabar yuborilsinmi? Yuborilgan xabarni qaytarib boʻlmaydi.`))return;
-  const r=await api('/api/admin/bc/send',{text,fid:BC.fid,menu:BC.menu,test});
+  const r=await api('/api/admin/bc/send',{text,fid:BC.fid,menu:BC.menu,invite:BC.invite,test});
   if(test){if(r.ok)toast('Sinov xabari admin guruhiga yuborildi');else throw new Error(r.error||'Yuborib boʻlmadi');return}
-  BC.mine=r.job.id;toast('Yuborish boshlandi');BC.fid='';BC.name='';BC.prev='';BC.text='';view();bcLoad();
+  BC.mine=r.job.id;toast('Yuborish boshlandi');BC.fid='';BC.name='';BC.prev='';BC.text='';BC.invite=false;view();bcLoad();
 }
 const ordTab=(nw,pr,ar,td)=>`${D.ordering?.closed?`<div class="hl"><b>Yangi buyurtmalar qabul qilinmayapti</b><br>${esc(D.ordering.message)} <button class="btn" data-a="tab" data-i="set">Sozlamalar</button></div>`:''}<div class="st"><div class="box"><b>${nw}</b>Yangi</div><div class="box"><b>${pr}</b>Jarayonda</div><div class="box"><b>${fmt(td.s)}</b>Bugungi tushum · ${td.n} ta yetkazildi</div></div>${chips([['act','Faol buyurtmalar'+(nw+pr?` (${nw+pr})`:'')],['done','Tugagan'+(ar?` (${ar})`:'')]],SUB.orders,'osub')}${SUB.orders==='act'?ordV(false):H(`Yetkazilgan va bekor qilingan buyurtmalar ${D.keep===0?'darhol':D.keep+' kundan keyin'} roʻyxatdan oʻchadi. Statistika esa saqlanib qoladi.`)+ordV(true)}`;
 const siteV=()=>chips([['slides','Bosh sahifa slaydlari'],['gallery','Galereya'],['about','Biz haqimizda']],SUB.site,'ssub')+(SUB.site==='slides'?H('Saytning eng tepasidagi katta rasmli slaydlar. Soʻzni <b>*yulduzcha*</b> ichiga olsangiz, u oltin rangda chiqadi.')+slV():SUB.site==='gallery'?galV():abV());

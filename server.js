@@ -529,6 +529,7 @@ const customerBot=require('./customer-bot').createCustomerBot({
 function userDelivered(o,back){const x=db.users[o.uid];if(x){x.s=Math.max(0,x.s+(back?-o.total:o.total));saveUser(x)}}
 const pub=o=>{const g=k=>((o.log||[]).find(e=>e.k===k)||{}).t||0;return{id:o.id,t:o.t,st:o.st,pk:o.pk||0,total:o.total,sub:o.sub!=null?o.sub:o.total,fee:o.fee||0,disc:o.disc||0,dp:o.dp||0,cbu:o.cbu||0,cbe:o.cbe||0,km:o.km||0,items:o.items,addr:o.addr,pay:o.pay,...(o.ps?{ps:o.ps,k:o.k,links:payLinks(o)}:{}),kp:o.st===1?kst(o):0,ts:{acc:g('acc'),cook:g('cook'),rdy:g('rdy'),way:g('way'),dl:g('dl'),cx:g('cx')},cr:o.cr?String(o.cr.name).split(' ')[0]:''}};
 // ---- Xabar yuborish: admin botdagi mijozlarga matn / rasm / video yuboradi ----
+const {bcButtons,shareUrl}=require('./broadcast-buttons');
 const os=require('os'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BCDIR=path.join(os.tmpdir(),'marakand-bc'),BC_MAX=48*1048576,BCF=new Map(),bc={job:null};
 try{fs.mkdirSync(BCDIR,{recursive:true})}catch(e){}
@@ -542,9 +543,12 @@ async function tgForm(method,fields,file){
 }
 const BM={photo:['sendPhoto','photo'],video:['sendVideo','video'],animation:['sendAnimation','animation'],doc:['sendDocument','document']};
 const fileIdOf=(kind,r)=>kind==='photo'?r.photo[r.photo.length-1].file_id:kind==='video'?r.video.file_id:kind==='animation'?(r.animation||r.document).file_id:r.document.file_id;
+// «Doʻstni taklif qilish» tugmasi: har bir mijozga oʻzining taklif havolasi. Keshbek oʻchiq boʻlsa tugma chiqmaydi.
+// Mijozsiz (admin guruhidagi sinov) botning oddiy havolasi qoʻyiladi
+const bcShare=x=>{const c=x?cbInfo(x):null;return shareUrl(x?c&&c.link:BOT.un&&`https://t.me/${BOT.un}`,c?c.first:cfgFull().firstOn?cfgFull().firstPct:0)};
 // Bitta chatga xabar yuboradi. Fayl birinchi marta yuklanadi, keyin Telegram file_id si bilan qayta ishlatiladi
-async function bcSendOne(chat,spec){
-  const mk=spec.menu&&WA?{inline_keyboard:[[{text:'Menyuni ochish',web_app:{url:WA}}]]}:null;
+async function bcSendOne(chat,spec,x){
+  const kb=bcButtons({menu:spec.menu,wa:WA,share:spec.invite?bcShare(x):''}),mk=kb.length?{inline_keyboard:kb}:null;
   if(!spec.file)return tgCall('sendMessage',{chat_id:chat,text:spec.text,...(mk?{reply_markup:mk}:{})});
   const cap=spec.text&&spec.text.length<=1024?spec.text:'';
   const send=async kind=>{
@@ -562,7 +566,7 @@ async function bcRun(job,spec,recips){
   for(const x of recips){
     if(job.cancel)break;
     for(let tries=0;;){
-      try{await bcSendOne(x.id,spec);job.ok++;break}
+      try{await bcSendOne(x.id,spec,x);job.ok++;break}
       catch(e){
         if(e.retry&&tries++<2){await sleep((e.retry+1)*1000);continue}
         if(/blocked|deactivated|chat not found|forbidden|initiate conversation/i.test(e.message)){job.bl++;x.bl=Date.now();saveUser(x)}else{job.fail++;job.err=e.message}
@@ -592,7 +596,7 @@ async function bcStart(b,res){
   const text=String(b.text||'').trim();if(text.length>4096)return send(res,400,{error:'Matn 4096 belgidan oshmasligi kerak'});
   const f=b.fid?BCF.get(String(b.fid)):null;if(b.fid&&!f)return send(res,400,{error:'Fayl topilmadi, uni qayta tanlang'});
   if(!text&&!f)return send(res,400,{error:'Xabar matnini yozing yoki rasm/video tanlang'});
-  const spec={text,file:f,kind:f?f.kind:'',menu:!!b.menu,tgid:''};
+  const spec={text,file:f,kind:f?f.kind:'',menu:!!b.menu,invite:!!b.invite,tgid:''};
   if(b.test){
     if(!CH_A)return send(res,400,{error:'Admin guruhi (CHAT_ID) ulanmagan'});
     try{await bcSendOne(CH_A,spec)}catch(e){return send(res,200,{ok:false,error:e.message})}
