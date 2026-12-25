@@ -176,9 +176,11 @@ async function sbUpload(name,buf){await sbFetch(`${SB.u}/storage/v1/object/${SB.
 // ---- saqlash ----
 // Tugagan buyurtmalar KEEP kundan keyin oʻchadi; ularning summasi kunlik statistikaga (db.stats) yigʻib qoʻyiladi
 let statsDirty=false;
+// Statistika kuni: buyurtma BERILGAN kun. Tugma ertasiga bosilsa ham tushum oʻz kuniga yoziladi.
+const sday=o=>dkey(o.t||o.done);
 function fold(o){
   if(!o.done||(o.st!==3&&o.st!==4)||o.ps==='wait'||o.tst)return; // toʻlanmay qolgan buyurtma statistikaga kirmaydi
-  const k=dkey(o.done),d=db.stats[k]||(db.stats[k]={n:0,s:0,c:0,it:{}});
+  const k=sday(o),d=db.stats[k]||(db.stats[k]={n:0,s:0,c:0,it:{}});
   if(o.st===3){d.n++;d.s+=DC.net(o);d.f=(d.f||0)+(o.fee||0);for(const i of o.items){const x=d.it[i.n]||(d.it[i.n]=[0,0]);x[0]+=i.q;x[1]+=i.p*i.q}}else d.c++;
   statsDirty=true;
 }
@@ -198,7 +200,7 @@ function statsRange(from,to){
   const dish=(name,q,s)=>{const x=top.get(name)||{n:name,q:0,s:0};x.q+=q;x.s+=s;top.set(name,x)};
   for(const[k,d]of Object.entries(db.stats))if(days.has(k)){put(k,d.n,d.s,d.c,d.f||0);for(const[name,v]of Object.entries(d.it||{}))dish(name,v[0],v[1])}
   for(const o of db.orders){
-    if(!o.done||o.ps==='wait'||o.tst)continue;const k=dkey(o.done);if(!days.has(k))continue;
+    if(!o.done||o.ps==='wait'||o.tst)continue;const k=sday(o);if(!days.has(k))continue;
     if(o.st===3){put(k,1,DC.net(o),0,o.fee||0);for(const i of o.items)dish(i.n,i.q,i.p*i.q)}else if(o.st===4)put(k,0,0,1);
   }
   const arr=[...days.values()],n=arr.reduce((a,d)=>a+d.n,0),s=arr.reduce((a,d)=>a+d.s,0),c=arr.reduce((a,d)=>a+d.c,0),f=arr.reduce((a,d)=>a+d.f,0);
@@ -360,16 +362,35 @@ function panelAction(o,k){
   return {ok:false,msg:'Buyurtma holati oʻzgargan. Roʻyxatni yangilang.'};
 }
 // Keshbekni hisoblash: yetkazilganda yoziladi, bekor qilinganda ishlatilgani qaytadi (bir marta)
-function cashback(o){
+function cashback(o,quiet){
   if(o.st<3||!o.uid)return false;
   if(o.st===3&&o.ps==='back')return false; // puli qaytarilgan buyurtmadan keshbek yozilmaydi
   const r=CB.settle({cfg:cbCfg(db.users[o.uid]),users:db.users,o});
   for(const x of r.changed)saveUser(x);
-  if(r.by&&!r.by.bl&&E.BOT_TOKEN){
+  if(r.by&&!r.by.bl&&E.BOT_TOKEN&&!quiet){
     const ru=customerBot.state(r.by.id).lang==='ru',n=v=>v.toLocaleString('ru-RU');
     tgCall('sendMessage',{chat_id:r.by.id,text:ru?`🎉 Ваш друг сделал заказ: вам +${n(o.cbr)} сум кешбэка. Баланс: ${n(CB.balance(r.by))} сум.`:`🎉 Doʻstingiz buyurtma berdi: sizga +${n(o.cbr)} soʻm keshbek. Balans: ${n(CB.balance(r.by))} soʻm.`}).catch(()=>{});
   }
   return r.changed.length>0;
+}
+// Oldingi kunlardan qolgan, taomi tayyor boʻlgan, lekin "Yetkazildi" bosilmagan buyurtmalar
+const isLate=o=>(o.st===2||(o.st===1&&kst(o)===3))&&!o.tst&&!payWaiting(o)&&dkey(o.t)<dkey(Date.now());
+// Kech yopish: mijozga va taklif qilgan doʻstiga xabar YUBORILMAYDI (taom allaqachon yetib borgan), keshbek yoziladi
+async function closeLate(ids){
+  const done=[],failed=[];
+  for(const id of ids){
+    const o=db.orders.find(x=>x.id===id);
+    if(!o||!isLate(o))continue;
+    const old={st:o.st,done:o.done,log:[...(o.log||[])]},t=Date.now();
+    o.log=[...old.log,{k:'dl',t,by:'Admin',uid:0,r:'p',late:1}];o.st=3;o.done=t;
+    try{await saveOrder(o)}catch(e){Object.assign(o,old);failed.push(id);console.error('Kech yopish xatosi:',e.message);continue}
+    if(o.uid)userDelivered(o);
+    if(cashback(o,true))await saveOrder(o).catch(e=>console.error('Buyurtmani yangilash xatosi:',e.message));
+    void renderChats(o);
+    done.push(id);
+  }
+  if(KEEP===0&&done.length)await purge().catch(()=>{});
+  return {done,failed};
 }
 async function after(o,k,saved=false){
   if(cashback(o))saved=false;
@@ -815,6 +836,12 @@ const server=http.createServer(async(req,res)=>{try{
     if(b.action==='dl'&&o.uid&&!o.pk)userDelivered(o); // olib ketishda transition() ning oʻzi hisoblagan
     await after(o,b.action,true);
     return send(res,200,{ok:1});
+  }
+  if(u==='/api/admin/close-late'){
+    const ids=Array.isArray(b.ids)?[...new Set(b.ids.map(Number).filter(Number.isSafeInteger))].slice(0,300):[];
+    if(!ids.length)return send(res,400,{error:'Buyurtma tanlanmagan'});
+    const x=await closeLate(ids);
+    return send(res,200,{ok:!x.failed.length,...x});
   }
   if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});o.tg=await tg(o);try{await saveOrder(o)}catch(e){return fail(res,e)}return send(res,200,{ok:o.tg})}
   if(u==='/api/admin/order-reset'){
