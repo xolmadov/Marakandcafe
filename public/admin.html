@@ -471,7 +471,10 @@ async function bcSend(test){
   if(test){if(r.ok)toast('Sinov xabari admin guruhiga yuborildi');else throw new Error(r.error||'Yuborib boʻlmadi');return}
   BC.mine=r.job.id;toast('Yuborish boshlandi');BC.fid='';BC.name='';BC.prev='';BC.text='';BC.invite=false;view();bcLoad();
 }
-const ordTab=(nw,pr,ar,td)=>`${D.ordering?.closed?`<div class="hl"><b>Yangi buyurtmalar qabul qilinmayapti</b><br>${esc(D.ordering.message)} <button class="btn" data-a="tab" data-i="set">Sozlamalar</button></div>`:''}<div class="st"><div class="box"><b>${nw}</b>Yangi</div><div class="box"><b>${pr}</b>Jarayonda</div><div class="box"><b>${fmt(td.s)}</b>Bugungi tushum · ${td.n} ta yetkazildi</div></div>${chips([['act','Faol buyurtmalar'+(nw+pr?` (${nw+pr})`:'')],['done','Tugagan'+(ar?` (${ar})`:'')]],SUB.orders,'osub')}${SUB.orders==='act'?ordV(false):H(`Yetkazilgan va bekor qilingan buyurtmalar ${D.keep===0?'darhol':D.keep+' kundan keyin'} roʻyxatdan oʻchadi. Statistika esa saqlanib qoladi.`)+ordV(true)}`;
+// Oldingi kunlardan yopilmay qolgan, taomi tayyor buyurtmalar
+const lateO=()=>D.orders.filter(o=>(o.st===2||(o.st===1&&(o.log||[]).some(e=>e.k==='rdy')))&&!o.tst&&o.ps!=='wait'&&tk(o.t)<tk(Date.now()));
+const lateV=()=>{const L=lateO();return L.length?`<div class="box"><b>Oldingi kunlardan ${L.length} ta buyurtma yopilmagan</b><div class="hint" style="margin:3px 0 12px">Jami ${fmt(L.reduce((a,o)=>a+o.total,0))}. Yopilsa, tushum har bir buyurtma berilgan kunga yoziladi va mijozga keshbek tushadi. Mijozlarga xabar yuborilmaydi.</div><button class="btn p" data-a="closelate">Hammasi yetkazilgan, yopish</button></div>`:''};
+const ordTab=(nw,pr,ar,td)=>`${D.ordering?.closed?`<div class="hl"><b>Yangi buyurtmalar qabul qilinmayapti</b><br>${esc(D.ordering.message)} <button class="btn" data-a="tab" data-i="set">Sozlamalar</button></div>`:''}<div class="st"><div class="box"><b>${nw}</b>Yangi</div><div class="box"><b>${pr}</b>Jarayonda</div><div class="box"><b>${fmt(td.s)}</b>Bugungi tushum · ${td.n} ta yetkazildi</div></div>${chips([['act','Faol buyurtmalar'+(nw+pr?` (${nw+pr})`:'')],['done','Tugagan'+(ar?` (${ar})`:'')]],SUB.orders,'osub')}${SUB.orders==='act'?lateV()+ordV(false):H(`Yetkazilgan va bekor qilingan buyurtmalar ${D.keep===0?'darhol':D.keep+' kundan keyin'} roʻyxatdan oʻchadi. Statistika esa saqlanib qoladi.`)+ordV(true)}`;
 const siteV=()=>chips([['slides','Bosh sahifa slaydlari'],['gallery','Galereya'],['about','Biz haqimizda']],SUB.site,'ssub')+(SUB.site==='slides'?H('Saytning eng tepasidagi katta rasmli slaydlar. Soʻzni <b>*yulduzcha*</b> ichiga olsangiz, u oltin rangda chiqadi.')+slV():SUB.site==='gallery'?galV():abV());
 function view(){
   const nw=D.orders.filter(o=>o.st===0&&!wt(o)&&!o.tst).length,pr=D.orders.filter(o=>o.st===1||o.st===2).length,ar=D.orders.filter(o=>o.st>=3).length,td=D.today||{n:0,s:0};
@@ -510,6 +513,15 @@ document.addEventListener('click',e=>{
         await api('/api/admin/status',{id:i,action,version:+t.dataset.version});
         toast(action==='cx'?'Buyurtma bekor qilindi':action==='dl'?'Buyurtma yetkazildi':'Holat yangilandi');
       }finally{if(D)await load();buttons.forEach(b=>b.disabled=false)}
+    }
+    else if(a==='closelate'){
+      const ids=lateO().map(o=>o.id);
+      if(!ids.length||!confirm(ids.length+' ta buyurtma yetkazilgan deb yopilsinmi? Buni qaytarib boʻlmaydi. Bekor qilingani boʻlsa, avval uni bekor qiling.'))return;
+      t.disabled=true;
+      try{
+        const r=await api('/api/admin/close-late',{ids});
+        toast(r.done.length+' ta buyurtma yopildi'+(r.failed.length?', '+r.failed.length+' tasi saqlanmadi. Qayta urinib koʻring':''),!!r.failed.length);
+      }finally{t.disabled=false;if(D)await load(true)}
     }
     else if(a==='resend'){const r=await api('/api/admin/resend',{id:i});toast(r.ok?'Telegramga yuborildi':'Yuborib boʻlmadi. Sozlamalarda testni tekshiring',!r.ok);await load(true)}
     else if(a==='img'){if(e.target.closest('.x'))return;const f=(await pickFiles(false))[0];if(!f)return;toast('Yuklanmoqda…');setP(D,p,await upload(f));if(p==='about.img')await saveAbout();else{if(p.startsWith('menu.'))markDirty();view();toast('Rasm yuklandi')}}
