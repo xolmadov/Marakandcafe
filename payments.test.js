@@ -329,3 +329,95 @@ test('Server: kalit paneldan saqlanadi, qaytarilmaydi, sinov buyurtmasi kassa va
   assert.deepEqual(await pay(), ['payme']);
   assert.equal((await rpc('CheckPerformTransaction', a, TK)).error.code, -32504);
 });
+test('Click: panel sozlamasi env oʻrnini oladi, soʻrovlar jurnaliga imzo tushmaydi', async () => {
+  let c = null;
+  const o = { id: 1001, t: 1e12, st: 0, ps: 'wait', pay: 'Click', total: 35000, fee: 0, log: [], k: 'x' };
+  const p = createPayments({ env, clickConf: () => c, orders: () => [o], now: () => 1e12, log: { error() {} }, save: async () => {}, onPaid: async () => {}, onRefund: async () => {} });
+  assert.match(p.links(o).click, /service_id=11&merchant_id=22/);
+  c = { service: '77', merchant: '88', key: 'panel-kaliti' }; p.reload();
+  assert.match(p.links(o).click, /service_id=77&merchant_id=88/);
+  assert.equal((await p.click(clickReq())).error, -1, 'eski kalit endi oʻtmaydi');
+  assert.equal((await p.click(clickReq({ service_id: '77' }, 'panel-kaliti'))).error, 0);
+  assert.deepEqual(p.recentClick.map(r => [r.m, r.acc, r.code]), [['Prepare', '1001', 0], ['Prepare', '1001', -1]]);
+  assert.ok(!/sign|kalit/.test(JSON.stringify(p.recentClick)));
+  c = null; p.reload();
+  assert.equal(p.on.click, true, 'panel boʻsh boʻlsa env ishlaydi');
+});
+test('Server: Click kaliti paneldan saqlanadi, qaytarilmaydi, ruxsatsiz mijozga koʻrinmaydi', async t => {
+  const sent = [], tg = http.createServer((q, r) => { let d = ''; q.on('data', c => { d += c; }); q.on('end', () => { const m = q.url.split('/').at(-1); if (m === 'sendMessage') sent.push(JSON.parse(d)); setTimeout(() => r.end(JSON.stringify({ ok: true, result: m === 'getUpdates' ? [] : { message_id: sent.length, username: 'testbot' } })), m === 'getUpdates' ? 500 : 0); }); });
+  await new Promise(r => tg.listen(0, r));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mk-')), port = 41000 + (process.pid % 9000), base = 'http://127.0.0.1:' + port;
+  const start = async () => {
+    const p = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dir, ADMIN_PASSWORD: 'parol-parol-1', SECRET: 's', BOT_TOKEN: '1:x', CHAT_ID: '-100', TG_API: 'http://127.0.0.1:' + tg.address().port }, stdio: 'ignore' });
+    for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/healthz')).ok) break; } catch { await new Promise(r => setTimeout(r, 50)); } }
+    return p;
+  };
+  let srv = await start();
+  t.after(() => { srv.kill('SIGKILL'); tg.closeAllConnections(); tg.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (u, b, h) => { const r = await fetch(base + u, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) }); return { s: r.status, h: r.headers, j: await r.json() }; };
+  const adm = { cookie: (await post('/api/login', { password: 'parol-parol-1' })).h.get('set-cookie').split(';')[0] };
+  const S = '118293', M = '55555', K = 'click-Maxfiy@Kalit1', TK = 'payme-sinov-kaliti', PK = 'payme-ishchi-kaliti', ID = 'a1'.repeat(12);
+  const keys = x => post('/api/admin/pay/click-keys', { s: S, m: M, ...x }, adm);
+  const pay = async h => (await (await fetch(base + '/api/cfg', { headers: h || {} })).json()).pay;
+  const form = async b => (await fetch(base + '/api/pay/click', { method: 'POST', body: new URLSearchParams(b) })).json();
+  const order = { name: 'Ali', phone: '+998901234567', addr: 'Navoiy 3', lat: 40.9, lng: 72.26, items: [{ id: 1, q: 1 }], pay: 'click' };
+
+  assert.equal((await post('/api/admin/pay/click-keys', { s: S, m: M, k: K })).s, 401, 'parolsiz saqlanmaydi');
+  for (const x of [{ s: 'abc', k: K }, { m: '', k: K }, { k: 'bosh joy' }, { k: 'qisqa' }, {}]) assert.equal((await keys(x)).s, 400);
+  assert.equal((await post('/api/admin/pay/keys', { id: ID, tk: TK, k: PK, live: 1 }, adm)).s, 200);
+  await post('/api/admin/settings', { settings: { payOn: 1 } }, adm);
+  assert.deepEqual(await pay(), ['payme']);
+
+  const r = await keys({ k: K });
+  assert.deepEqual([r.s, r.j.pay.click, r.j.pay.payme, r.j.pay.test], [200, true, true, false], 'Payme oʻzgarmaydi');
+  assert.equal(r.j.pay.clickUrl, 'https://marakandcafe.uz/api/pay/click');
+  assert.deepEqual(await pay(), ['payme'], 'ruxsat berilmaguncha mijozga koʻrinmaydi');
+  assert.deepEqual(await pay(adm), ['click', 'payme'], 'admin sinay oladi');
+  assert.equal((await post('/api/order', order)).s, 409);
+
+  srv.kill('SIGKILL'); srv = await start(); // kalit saqlanib qoladi
+  const a = (await post('/api/order', order, adm)).j;
+  assert.equal(a.ps, 'wait');
+  const req = x => { const b = { click_trans_id: '900', service_id: S, click_paydoc_id: '5', merchant_trans_id: String(a.id), amount: a.total.toFixed(2), action: '0', error: '0', error_note: '', sign_time: '2026-12-26 19:00:00', ...x }; b.sign_string = md5(b.click_trans_id + b.service_id + K + b.merchant_trans_id + (b.action === '1' ? b.merchant_prepare_id : '') + b.amount + b.action + b.sign_time); return b; };
+  assert.equal((await form({ ...req(), sign_string: 'soxta' })).error, -1);
+  const p = await form(req());
+  assert.equal(p.error, 0);
+  assert.equal((await form(req({ action: '1', merchant_prepare_id: String(p.merchant_prepare_id) }))).error, 0);
+  assert.equal((await (await fetch(`${base}/api/pay/status?id=${a.id}&k=${a.k}`)).json()).ps, 'paid');
+
+  // Click kabinetidagi «Протестировать» oynasining 11 ta ssenariysi
+  assert.equal((await post('/api/admin/pay/click-test', {})).s, 401);
+  const tb = (await post('/api/admin/pay/click-test', {}, adm)).j; assert.equal(tb.ids.length, 5);
+  let n = 1000;
+  const sreq = (id, x) => req({ click_trans_id: String(++n), merchant_trans_id: String(id), amount: '5000', ...x });
+  const payIt = async id => { const q = sreq(id), r1 = await form(q), c = req({ ...q, sign_string: undefined, action: '1', merchant_prepare_id: String(r1.merchant_prepare_id) }); return { r1, c }; };
+  const err = async b => (await form(b)).error;
+  const [t1, t2, t3, t4, t5] = tb.ids;
+  assert.equal(await err(sreq(t1)), 0); // 1
+  { const { c } = await payIt(t1); assert.equal(await err(c), 0); } // 2
+  assert.equal(await err({ ...sreq(t2), sign_string: 'x' }), -1); // 3
+  { const { c } = await payIt(t2); assert.equal(await err({ ...c, sign_string: 'x' }), -1); assert.equal(await err(c), 0); } // 4
+  assert.equal(await err(sreq(t3, { amount: '6000' })), -2); // 5
+  assert.equal(await err(sreq('99999999')), -5); assert.equal(await err(sreq('yoq-buyurtma')), -5); // 6
+  { const { c } = await payIt(t3); assert.equal(await err(c), 0); assert.equal(await err(c), -4); } // 7
+  { const { c } = await payIt(t4); assert.equal(await err(c), 0); assert.equal(await err(sreq(t4)), -4); } // 8
+  assert.equal(await err({ ...sreq(t5), param2: 'a', commission: '1', card_number: '8600', phone_number: '998' }), 0); // 9
+  assert.equal(await err(sreq(t5, { action: '5' })), -3); // 10
+  for (const amount of ['0', '-5000', 'abc']) assert.equal(await err(sreq(t5, { amount })), -2); // 11
+  await new Promise(r => setTimeout(r, 250));
+  const chat = sent.filter(m => String(m.chat_id) === '-100');
+  assert.equal(chat.filter(m => /SINOV: Click/.test(m.text)).length, 4);
+  assert.equal(chat.filter(m => tb.ids.some(i => m.text.includes(`Buyurtma #${i}<`))).length, 0, 'sinov buyurtmasi oshxonaga bormaydi');
+
+  // Payme kalitini qayta saqlash Click kalitini oʻchirmaydi, kalitsiz saqlash esa eskisini qoldiradi
+  assert.equal((await post('/api/admin/pay/keys', { id: ID, live: 1 }, adm)).j.pay.click, true);
+  assert.equal((await keys({ live: 1 })).j.pay.clickPanel.live, 1);
+  assert.deepEqual(await pay(), ['click', 'payme']);
+  assert.equal(await err(sreq(t5)), -5, 'Click ochilgach sinov buyurtmasi toʻlanmaydi');
+  assert.equal((await post('/api/admin/pay/click-test', {}, adm)).s, 409);
+  const raw = await (await fetch(base + '/api/admin/data', { headers: adm })).text(), d = JSON.parse(raw);
+  assert.equal(d.pay.clickRecent.length, 12);
+  for (const x of [K, TK, PK]) assert.ok(!raw.includes(x), 'kalit brauzerga chiqmaydi');
+  assert.deepEqual(d.pay.clickPanel, { s: S, m: M, k: true, live: 1 });
+  assert.ok(!(await (await fetch(base + '/api/cfg')).text()).includes(M));
+});

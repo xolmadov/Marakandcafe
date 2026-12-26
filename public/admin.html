@@ -188,6 +188,14 @@ function orderActions(o){
   const button=(k,text,style)=>`<button class="btn ${style}" data-a="status" data-i="${o.id}" data-action="${k}" data-version="${log.length}">${text}</button>`;
   return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${wt(o)?'':button(action,label,'p')}${o.st<2?button('cx','Bekor qilish','d'):''}</div>`;
 }
+const clickV=ok=>{const p=D.pay,c=p.clickPanel;return `<div class="box"><b>Click kalitlari</b> ${ok(p.click,!p.click?'Ulanmagan':c.k&&!c.live?'Sinov: mijozlarga koʻrinmaydi':'Ulangan')}<div class="hint" style="margin:6px 0 12px">Uchala qiymat merchant.click.uz kabinetida, bot servisi ichida turadi. Maxfiy kalit faqat serverda saqlanadi va bu yerda qayta koʻrsatilmaydi.</div>
+<label class="l">SERVICE ID</label><input id="cks" value="${esc(c.s)}" inputmode="numeric" autocomplete="off" placeholder="raqam">
+<label class="l" style="margin-top:8px">MERCHANT ID</label><input id="ckm" value="${esc(c.m)}" inputmode="numeric" autocomplete="off" placeholder="raqam">
+<label class="l" style="margin-top:8px">SECRET KEY</label><input id="ckk" type="password" autocomplete="new-password" placeholder="${c.k?'Saqlangan. Almashtirish uchun yangisini kiriting':'maxfiy kalit'}">
+<label class="chk" style="margin:12px 0"><input type="checkbox" id="ckl" ${c.live?'checked':''}> Mijozlarga koʻrsatish (sinov toʻlovi oʻtgandan keyin belgilang)</label>
+<div><button class="btn p" data-a="clicksave">Kalitlarni saqlash</button> ${p.click&&c.k&&!c.live?'<button class="btn" data-a="clicktest">Sinov buyurtmalari ochish</button>':''} <button class="btn" data-a="payref">Soʻrovlarni yangilash</button></div>
+<div id="cktr" class="hint" style="margin-top:10px;line-height:1.7"></div>
+<div class="hint" style="margin-top:10px;line-height:1.7"><b>Click'dan kelgan oxirgi soʻrovlar</b><br>${p.clickRecent.map(r=>`${hmT(r.t)} · ${esc(r.m)} #${esc(r.acc)} · ${r.code?'javob: '+r.code:'OK'}`).join('<br>')||'Hali soʻrov kelmagan.'}</div></div>`};
 const payV=ok=>{const p=D.pay,c=p.panel;return `<div class="box"><b>Payme kalitlari</b> ${ok(p.payme,!p.payme?'Ulanmagan':p.test?'Sinov rejimi':'Ishchi rejim')}<div class="hint" style="margin:6px 0 12px">Kalitlar faqat serverda saqlanadi va bu yerda qayta koʻrsatilmaydi. Sinov rejimida Payme mijozlarga koʻrinmaydi, sinov buyurtmalari kassaga tushmaydi.</div>
 <label class="l">Kassa ID</label><input id="pkid" value="${esc(c.id)}" autocomplete="off" spellcheck="false" placeholder="24 ta belgi">
 <label class="l" style="margin-top:8px">TEST KEY</label><input id="pktk" type="password" autocomplete="new-password" placeholder="${c.tk?'Saqlangan. Almashtirish uchun yangisini kiriting':'sinov kaliti'}">
@@ -313,8 +321,9 @@ ${D.iiko?`<div class="hint" style="margin-top:8px">${D.iiko.discount?`${ok(1,'ii
 <div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div></div>
 <div class="box"><b>Onlayn toʻlov</b> ${ok(D.pay.click,D.pay.click?'Click ulangan':'Click kalitlari yoʻq')} ${ok(D.pay.payme,D.pay.payme?'Payme ulangan':'Payme kalitlari yoʻq')}<div class="hint" style="margin:6px 0 12px">Mijoz taomlar va yetkazish narxini birga toʻlaydi, buyurtma toʻlovdan keyin kafega tushadi. Oʻchiq paytda toʻlov tugmalari faqat shu panelga kirgan brauzerda koʻrinadi, shunday sinab koʻring.</div>
 <label class="chk" style="margin-bottom:12px"><input type="checkbox" data-p="settings.payOn" ${s.payOn?'checked':''}> Mijozlar uchun onlayn toʻlovni yoqish</label>
-<div class="hint" style="line-height:1.7">Click kabinetiga (Prepare URL va Complete URL): <b style="overflow-wrap:anywhere">${esc(D.pay.url)}/api/pay/click</b><br>Payme kabinetiga (Endpoint URL): <b style="overflow-wrap:anywhere">${esc(D.pay.url)}/api/pay/payme</b></div>
+<div class="hint" style="line-height:1.7">Click kabinetiga (Prepare URL va Complete URL): <b style="overflow-wrap:anywhere">${esc(D.pay.clickUrl)}</b><br>Payme kabinetiga (Endpoint URL): <b style="overflow-wrap:anywhere">${esc(D.pay.url)}/api/pay/payme</b></div>
 <div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div></div>
+${clickV(ok)}
 ${payV(ok)}
 <div class="box"><b>Yandex Xaritalar</b> ${ok(D.ymap,D.ymap?'Ulangan':'Ulanmagan')}<div class="hint" style="margin:6px 0 10px">Mijoz joyini xaritadan belgilashi va qoʻlda yozgan manzili aniq topilishi uchun Yandex kaliti kerak. Kalit boʻlmasa oddiy OpenStreetMap xaritasi ishlatiladi (Poytugʻ uchun u kamroq aniq).</div>
 <label class="l">Xarita kaliti (JavaScript API)</label><input data-p="settings.yandexKey" value="${esc(s.yandexKey)}" placeholder="kalit" autocomplete="off">
@@ -553,8 +562,14 @@ document.addEventListener('click',e=>{
       if(live&&!D.pay.panel.live&&!confirm('Ishchi rejimda haqiqiy pul yechiladi. Payme sinovidan toʻliq oʻtdingizmi?'))return;
       const r=await api('/api/admin/pay/keys',{id:$('pkid').value,tk:$('pktk').value,k:$('pkk').value,field:$('pkf').value,live:live?1:0});
       D.pay=r.pay;view();toast(r.pay.test?'Saqlandi: sinov rejimi':'Saqlandi: ishchi rejim')}
+    else if(a==='clicksave'){
+      const live=$('ckl').checked;
+      if(live&&!D.pay.clickPanel.live&&!confirm('Click mijozlarga koʻrinadigan boʻladi. Sinov toʻlovi oʻtdimi?'))return;
+      const r=await api('/api/admin/pay/click-keys',{s:$('cks').value,m:$('ckm').value,k:$('ckk').value,live:live?1:0});
+      D.pay=r.pay;view();toast(r.pay.clickPanel.live?'Saqlandi: mijozlarga koʻrinadi':'Saqlandi: mijozlarga hali koʻrinmaydi')}
+    else if(a==='clicktest'){const r=await api('/api/admin/pay/click-test',{});$('cktr').innerHTML=`5 ta sinov buyurtmasi ochildi (3 soat amal qiladi). Click kabinetidagi «Протестировать» oynasiga yozing:<br>Raqamlar: <b>${r.ids.join(', ')}</b><br>Summa: <b>${r.sum}</b> soʻm`}
     else if(a==='paytest'){const r=await api('/api/admin/pay/test',{});$('pktr').innerHTML=`Sinov buyurtmasi ochildi (3 soat amal qiladi).<br>${esc(r.field)}: <b>${r.id}</b><br>Summa: <b>${r.tiyin}</b> tiyin (${fmt(r.sum)})`}
-    else if(a==='payref'){D.pay=(await api('/api/admin/data')).pay;const x=$('pktr').innerHTML;view();$('pktr').innerHTML=x}
+    else if(a==='payref'){D.pay=(await api('/api/admin/data')).pay;const x=$('pktr').innerHTML,y=$('cktr').innerHTML;view();$('pktr').innerHTML=x;$('cktr').innerHTML=y}
     else if(a==='setsave'){const r=await api('/api/admin/settings',{settings:D.settings});D.settings=r.settings;D.ordering=r.ordering;D.ymap=r.ymap;view();toast('Saqlandi')}
     else if(a==='sadd'){D.slides.push({id:Date.now(),a:1,k:'',h:'Yangi *slayd*',p:'',b:'Menyuni koʻrish',l:'#menu',i1:'',i2:'',ic:'',bt:'',bs:''});view()}
     else if(a==='sdel'){if(confirm('Slayd oʻchirilsinmi?')){D.slides.splice(i,1);view()}}

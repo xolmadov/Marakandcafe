@@ -21,18 +21,19 @@ const payText = o => (o.ps === 'paid' ? `TO'LANGAN (${o.pay}): ${o.total} so'm${
   : `To'lov: ${o.pay || 'Naqd'}`);
 
 // conf() — admin paneldan kiritilgan Payme sozlamasi {merchant, key, field, test} yoki null (unda env ishlatiladi)
-function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null, now = Date.now, log = console }) {
+// clickConf() — paneldan kiritilgan Click sozlamasi {service, merchant, key, test} yoki null (unda env ishlatiladi)
+function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null, clickConf = () => null, now = Date.now, log = console }) {
   const v = k => String(env[k] || '').trim();
-  const C = { service: v('CLICK_SERVICE_ID'), merchant: v('CLICK_MERCHANT_ID'), key: v('CLICK_SECRET_KEY') };
+  const clickCfg = () => clickConf() || { service: v('CLICK_SERVICE_ID'), merchant: v('CLICK_MERCHANT_ID'), key: v('CLICK_SECRET_KEY') };
   const envUrl = (v('PAYME_CHECKOUT_URL') || 'https://checkout.paycom.uz').replace(/\/+$/, '');
   const payCfg = () => {
     const c = conf();
     if (c) return { merchant: c.merchant, key: c.key, field: c.field || 'order_id', test: !!c.test, url: c.test ? 'https://test.paycom.uz' : 'https://checkout.paycom.uz' };
     return { merchant: v('PAYME_MERCHANT_ID'), key: v('PAYME_KEY'), field: v('PAYME_ACCOUNT_FIELD') || 'order_id', url: envUrl, test: /\/\/test\./.test(envUrl) };
   };
-  let P, on, methods;
+  let P, C, on, methods;
   function reload() {
-    P = payCfg();
+    P = payCfg(); C = clickCfg();
     on = { click: !!(C.service && C.merchant && C.key), payme: !!(P.merchant && P.key) };
     methods = Object.keys(on).filter(k => on[k]);
   }
@@ -40,6 +41,7 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
   // Sinov buyurtmasi faqat sinov kaliti bilan, haqiqiy buyurtma faqat ishchi kalit bilan toʻlanadi
   const fits = o => !!o.tst === P.test;
   const recent = []; // oxirgi Payme soʻrovlari (panelda koʻrsatish uchun, xotirada)
+  const recentClick = []; // oxirgi Click soʻrovlari (imzo va kalit yozilmaydi)
 
   const find = id => (/^\d{1,12}$/.test(String(id ?? '')) ? orders().find(o => o.id === +id && o.ps) : undefined);
   const findTx = (s, test) => { for (const o of orders()) for (const t of o.pt || []) if (t.s === s && test(t)) return { o, t }; return null; };
@@ -69,6 +71,12 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
   // ---------- Click ----------
   const ck = (b, error, error_note, x) => ({ click_trans_id: /^\d{1,15}$/.test(b.click_trans_id) ? +b.click_trans_id : b.click_trans_id, merchant_trans_id: b.merchant_trans_id, ...x, error, error_note });
   async function click(raw) {
+    const r = await runClick(raw), a = String(raw.action ?? '');
+    recentClick.unshift({ t: now(), m: a === '0' ? 'Prepare' : a === '1' ? 'Complete' : '?', acc: String(raw.merchant_trans_id ?? '').slice(0, 40), code: r.error });
+    recentClick.length = Math.min(recentClick.length, 12);
+    return r;
+  }
+  async function runClick(raw) {
     const b = {};
     for (const k of ['click_trans_id', 'service_id', 'click_paydoc_id', 'merchant_trans_id', 'merchant_prepare_id', 'amount', 'action', 'error', 'sign_time', 'sign_string']) b[k] = String(raw[k] ?? '');
     if (!on.click || !b.click_trans_id || !b.merchant_trans_id || !b.amount || !b.sign_string) return ck(b, -8, 'Error in request from click');
@@ -77,7 +85,8 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
     if (b.service_id !== C.service || !same(sign, b.sign_string.toLowerCase())) return ck(b, -1, 'SIGN CHECK FAILED!');
     if (!done && b.action !== '0') return ck(b, -3, 'Action not found');
     const o = find(b.merchant_trans_id);
-    if (!o || o.tst) return ck(b, -5, 'User does not exist');
+    // Sinov buyurtmasi faqat Click mijozlarga ochilmagan paytda toʻlanadi (kabinetdagi «Протестировать» uchun)
+    if (!o || (o.tst && !(C.test && o.pay === NAMES.click))) return ck(b, -5, 'User does not exist');
     const bad = Math.abs(Number(b.amount) - o.total) < 0.01 ? null : ck(b, -2, 'Incorrect parameter amount');
     const cancelled = ck(b, -9, 'Transaction cancelled');
     try {
@@ -210,6 +219,6 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
 
   // Muddati oʻtgan, toʻlanmagan buyurtmalar
   const expired = () => orders().filter(o => waiting(o) && now() - o.t > (o.tst ? TEST_LIFE : ORDER_LIFE) && !(o.pt || []).some(t => t.st === 1 && now() - t.ct < TX_GRACE));
-  return { get on() { return on; }, get methods() { return methods; }, get test() { return P.test; }, recent, reload, links, click, payme, expired, live, find };
+  return { get on() { return on; }, get methods() { return methods; }, get test() { return P.test; }, get clickTest() { return on.click && !!C.test; }, recent, recentClick, reload, links, click, payme, expired, live, find };
 }
 module.exports = { createPayments, waiting, payText, NAMES };
