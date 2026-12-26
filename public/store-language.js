@@ -127,6 +127,7 @@ const storeRussian={
   "eshigingizgacha": "до вашей двери",
   "Buyurtma eshigingizgacha": "Заказ до вашей двери",
   "Saytdan buyurtma bering, biz uyingizgacha yetkazib beramiz. Toʻlov naqd.": "Закажите на сайте с доставкой до дома. Оплата наличными.",
+  "Saytdan buyurtma bering, biz uyingizgacha yetkazib beramiz. Toʻlov: naqd, Click yoki Payme.": "Закажите на сайте с доставкой до дома. Оплата: наличными, Click или Payme.",
   "Xush": "Добро",
   "kelibsiz": "пожаловать",
   "Milliy taomlar kafesi, Poytugʻ.": "Кафе национальной кухни в Пайтуге.",
