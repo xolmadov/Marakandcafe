@@ -4,7 +4,7 @@ const listen=s=>new Promise(r=>s.listen(0,'127.0.0.1',()=>r(s.address().port)));
 const SVC='11111111-2222-3333-4444-555555555555';
 const order=(id,x={})=>({id,t:Date.now(),name:'A',phone:'+998 90 000 00 00',addr:'x',note:'',pay:'Naqd',lg:'uz',items:[{id:'osh',n:'Osh',p:50000,q:1}],sub:50000,fee:7500,km:2,total:57500,st:0,tg:null,m:{},log:[{k:'new',t:Date.now()}],...x});
 const wait=async(f,ms=8000)=>{for(const e=Date.now()+ms;Date.now()<e;){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,60))}throw new Error('kutilgan holat kelmadi')};
-async function boot(t,{orders,settings={},reject=()=>false}){
+async function boot(t,{orders,settings={},reject=()=>false,env={}}){
   const tgc=[],sent=[],upd=[];
   const read=(q,f)=>{let d='';q.on('data',c=>d+=c);q.on('end',()=>{let b={};try{b=JSON.parse(d||'{}')}catch{}f(q.url.split('?')[0],b)})};
   const json=(s,o,c=200)=>{s.statusCode=c;s.setHeader('content-type','application/json');s.end(JSON.stringify(o))};
@@ -18,7 +18,7 @@ async function boot(t,{orders,settings={},reject=()=>false}){
   fs.writeFileSync(path.join(dir,'data.json'),JSON.stringify({users:{},settings,stats:{},lastId:1000,orders}));
   const ps=http.createServer(),port=await listen(ps);await new Promise(r=>ps.close(r));
   const srv=spawn(process.execPath,['server.js'],{cwd:__dirname,env:{PATH:process.env.PATH,PORT:port,DATA_DIR:dir,ADMIN_PASSWORD:'sinov-parol-1',SECRET:'s',BOT_TOKEN:'1:t',CHAT_ID:'-1',COURIER_CHAT_ID:'-2',TG_API:'http://127.0.0.1:'+tp,
-    IIKO_BASE_URL:'http://127.0.0.1:'+ip,IIKO_APP_ID:'a',IIKO_CLIENT_SECRET:'s',IIKO_API_KEY:'k',IIKO_ORDERS:'1',IIKO_ORG_ID:'org1',IIKO_TERMINAL_GROUP_ID:'tg1',IIKO_ORDER_MODE:'delivery'},stdio:'pipe'});
+    IIKO_BASE_URL:'http://127.0.0.1:'+ip,IIKO_APP_ID:'a',IIKO_CLIENT_SECRET:'s',IIKO_API_KEY:'k',IIKO_ORDERS:'1',IIKO_ORG_ID:'org1',IIKO_TERMINAL_GROUP_ID:'tg1',IIKO_ORDER_MODE:'delivery',...env},stdio:'pipe'});
   let err='';srv.stderr.on('data',d=>err+=d);srv.stdout.on('data',d=>err+=d);
   t.after(()=>{srv.kill('SIGKILL');for(const x of[tg,ik]){x.closeAllConnections();x.close()}fs.rmSync(dir,{recursive:true,force:true})});
   const base='http://127.0.0.1:'+port;
@@ -55,4 +55,16 @@ test('iiko xizmatni rad etsa: buyurtma baribir tushadi, admin guruhi ogohlantiri
   const s=await boot(t,{settings:{svcOn:1,svcId:SVC,svcP:5000},orders:[order(1,{pay:'Click',ps:'paid'})],reject:o=>o.items.length>1});
   await wait(()=>s.tgc.some(x=>/Dostavka xizmati kassaga oʻtmadi:<\/b> kassir 7\s500 soʻmni qoʻlda qoʻshsin/.test(x.b.text||'')));
   assert.equal(by(s,1).length,2);assert.match(by(s,1)[1].comment,/dostavka xizmati 7500 so'mni qo'lda qo'shing/);
+});
+test('yetkazish narxi: masofa kafe nuqtasidan, km 200 m gacha oshsa keyingi km qoʻshilmaydi',async t=>{
+  let metr=0,from='';
+  const osrm=http.createServer((q,s)=>{from=q.url.split('/driving/')[1].split(';')[0];s.setHeader('content-type','application/json');s.end(JSON.stringify({code:'Ok',routes:[{distance:metr}]}))});
+  const op=await listen(osrm);t.after(()=>{osrm.closeAllConnections();osrm.close()});
+  const s=await boot(t,{orders:[],env:{OSRM_URL:'http://127.0.0.1:'+op}});
+  const quote=async m=>{metr=m;return(await(await s.post('/api/admin/quote',{lat:40.8955,lng:72.2530})).json()).fee};
+  for(const[m,fee]of[[300,5000],[1000,5000],[1130,5000],[1200,5000],[1300,7500],[2000,7500],[2200,7500],[2300,10000],[3200,10000],[4200,12500],[5200,15000],[5300,17500]])assert.equal(await quote(m),fee,m+' m');
+  assert.equal(from,'72.252775,40.895001');
+  const d=(await s.data()).settings;assert.equal(d.delTol,200);
+  assert.equal((await(await s.post('/api/admin/settings',{settings:{...d,delTol:'0'}})).json()).settings.delTol,0);
+  assert.deepEqual([await quote(1000),await quote(1130),await quote(2000),await quote(2100)],[5000,7500,7500,10000]); // 0 — avvalgi qoida
 });
