@@ -45,8 +45,9 @@ const cfgFull=()=>({...SET_DEF,...db.settings});
 // Click kalitlari paneldan kiritilgan boʻlsa, mijozlarga faqat alohida ruxsat berilgach koʻrinadi
 const payMethods=req=>req&&authed(req)?PAY.methods:cfgFull().payOn?PAY.methods.filter(k=>k==='payme'?!PAY.test:!clickHidden()):[];
 // Payme va Click kalitlari paneldan kiritiladi va faqat serverda turadi: panelga ham qaytarilmaydi
+const {createPayNotify,groupId,cleanGroup}=require('./pay-notify');
 const keyIn=x=>typeof x==='string'&&/^[\x21-\x7e]{8,100}$/.test(x.trim())?x.trim():'';
-const cleanPay=x=>{x=x&&typeof x==='object'?x:{};return{id:/^[a-f0-9]{24}$/i.test(x.id||'')?x.id:'',field:/^[\w-]{1,40}$/.test(x.field||'')?x.field:'order_id',tk:keyIn(x.tk),k:keyIn(x.k),live:x.live?1:0,click:cleanClick(x.click)}};
+const cleanPay=x=>{x=x&&typeof x==='object'?x:{};return{id:/^[a-f0-9]{24}$/i.test(x.id||'')?x.id:'',field:/^[\w-]{1,40}$/.test(x.field||'')?x.field:'order_id',tk:keyIn(x.tk),k:keyIn(x.k),live:x.live?1:0,click:cleanClick(x.click),grp:cleanGroup(x.grp)}};
 const clickId=x=>/^\d{1,12}$/.test(String(x??'').trim())?String(x).trim():'';
 const cleanClick=x=>{x=x&&typeof x==='object'?x:{};return{s:clickId(x.s),m:clickId(x.m),k:keyIn(x.k),live:x.live?1:0}};
 const clickConf=()=>{const c=cleanClick((db.paykeys||{}).click);return c.s&&c.m&&c.k?{service:c.s,merchant:c.m,key:c.k,test:!c.live}:null};
@@ -54,7 +55,7 @@ const clickHidden=()=>{const c=clickConf();return !!c&&c.test};
 // Click kabinetiga yoziladigan manzil: doimiy IP ga ulangan domen
 const CLICK_URL=(E.CLICK_URL||'https://marakandcafe.uz').trim().replace(/\/+$/,'')+'/api/pay/click';
 const payConf=()=>{const p=db.paykeys;return p&&p.id?{merchant:p.id,key:p.live?p.k:p.tk,field:p.field,test:!p.live}:null};
-const payAdm=()=>{const p=cleanPay(db.paykeys);return{...PAY.on,url:WA||SITE||'',test:PAY.test,recent:PAY.recent,panel:{id:p.id,field:p.field,tk:!!p.tk,k:!!p.k,live:p.live},clickUrl:CLICK_URL,clickRecent:PAY.recentClick,clickPanel:{s:p.click.s,m:p.click.m,k:!!p.click.k,live:p.click.live}}};
+const payAdm=()=>{const p=cleanPay(db.paykeys);return{...PAY.on,url:WA||SITE||'',test:PAY.test,recent:PAY.recent,panel:{id:p.id,field:p.field,tk:!!p.tk,k:!!p.k,live:p.live},clickUrl:CLICK_URL,clickRecent:PAY.recentClick,clickPanel:{s:p.click.s,m:p.click.m,k:!!p.click.k,live:p.click.live},grp:{c:p.grp.c,on:p.grp.on}}};
 const cfgPub=req=>{const c=cfgFull();return{pay:payMethods(req),payMin:PAY_MIN,ordering:hours.availability(c),phone:c.phone,address:c.address,hours:c.scheduled?c.opens+' – '+c.closes:c.hours,rating:c.rating,telegram:c.telegram,instagram:c.instagram,yandexKey:c.yandexKey||cl(E.YANDEX_MAPS_KEY,80).replace(/[^\w-]/g,''),lat:c.lat,lng:c.lng,delFirst:c.delFirst,delKm:c.delKm,delOn:c.delOn?1:0,pkOn:c.pkOn?1:0,minOn:c.minOn?1:0,minSum:c.minSum||0}};
 // ---- yetkazish: masofa, narx va manzilni aniqlash (Yandex geokoder; kalit boʻlmasa OpenStreetMap) ----
 const UA='MarakandCafe/1.0',OSRM=(E.OSRM_URL||'https://router.project-osrm.org').replace(/\/+$/,''),YGEO=E.YANDEX_GEO_URL||'https://geocode-maps.yandex.ru/1.x/',NOM=(E.NOMINATIM_URL||'https://nominatim.openstreetmap.org').replace(/\/+$/,''),MAXKM=+E.DELIVERY_MAX_KM||60;
@@ -419,15 +420,18 @@ async function dispatchOrder(o){
   try{if(!o.tg){o.tg=await tg(o);await saveOrder(o)}}catch(e){console.error('Buyurtmani yangilash xatosi:',e.message)}
   if(IK.orders&&!o.ik)await iikoSend(o);
 }
+// Payme toʻlovi haqida toʻlov guruhiga xabar (Payme kassani guruhga oʻzi ulaguncha)
+const PAYG=createPayNotify({conf:()=>E.BOT_TOKEN?cleanGroup((db.paykeys||{}).grp):null,send:b=>tgCall('sendMessage',b),save:saveOrder,orders:()=>db.orders,alert:payAlert});
 const PAY=createPayments({env:E,conf:payConf,clickConf,orders:()=>db.orders,save:saveOrder,
   onPaid:async o=>{
     if(o.tst)return void payAlert(`🧪 SINOV: ${o.pay} sinov toʻlovi #${o.id} oʻtdi. Bu haqiqiy buyurtma emas, kassaga yuborilmadi.`);
-    const x=o.uid&&db.users[o.uid];if(x){x.n++;saveUser(x)}void notifyUser(o,'paid');await dispatchOrder(o)},
+    const x=o.uid&&db.users[o.uid];if(x){x.n++;saveUser(x)}void notifyUser(o,'paid');void PAYG.push(o);await dispatchOrder(o)},
   onRefund:async o=>{
     // Yoʻlga chiqmagan buyurtma pul qaytarilganda bekor boʻladi
     const cancel=o.st<2;
     if(cancel)await sysCancel(o,'Payme');
     if(o.tst)return void payAlert(`🧪 SINOV: ${o.pay} sinov toʻlovi #${o.id} qaytarildi.`);
+    void PAYG.push(o);
     await payAlert(`↩️ Buyurtma #${o.id}: ${fmtN(o.total)} soʻm ${o.pay} orqali mijozga qaytarildi.`+(cancel?' Buyurtma bekor boʻldi, kassada ham bekor qiling.':''));
     await Promise.allSettled([renderChats(o),notifyUser(o,'back')]);
   }});
@@ -880,7 +884,7 @@ const server=http.createServer(async(req,res)=>{try{
     if(!/^[a-f0-9]{24}$/i.test(t(b.id)))return bad('Kassa ID 24 ta belgidan iborat boʻladi (0-9, a-f). Tekshirib qayta kiriting');
     if(t(b.field)&&!/^[\w-]{1,40}$/.test(t(b.field)))return bad('Rekvizit nomi notoʻgʻri');
     for(const k of['tk','k'])if(t(b[k])&&!keyIn(b[k]))return bad('Kalit notoʻgʻri koʻchirilgan: ichida boʻsh joy yoki begona belgi bor');
-    const next=cleanPay({id:t(b.id),field:t(b.field)||'order_id',tk:t(b.tk)||old.tk,k:t(b.k)||old.k,live:b.live,click:old.click});
+    const next=cleanPay({id:t(b.id),field:t(b.field)||'order_id',tk:t(b.tk)||old.tk,k:t(b.k)||old.k,live:b.live,click:old.click,grp:old.grp});
     if(!next.live&&!next.tk)return bad('Sinov rejimi uchun TEST KEY ni kiriting');
     if(next.live&&!next.k)return bad('Ishchi rejim uchun ishchi KEY ni kiriting');
     if(next.live&&next.k===next.tk)return bad('Ishchi KEY va TEST KEY bir xil boʻlmasligi kerak');
@@ -911,6 +915,20 @@ const server=http.createServer(async(req,res)=>{try{
     db.paykeys={...old,click};
     try{await saveK('paykeys')}catch(e){db.paykeys=old;return fail(res,e)}
     PAY.reload();
+    return send(res,200,{ok:1,pay:payAdm()});
+  }
+  // Payme toʻlovlari guruhi: yoqishdan oldin guruhga sinov xabari yuboriladi, bormasa saqlanmaydi
+  if(u==='/api/admin/pay/group'){
+    const old=cleanPay(db.paykeys),raw=String(b.c??'').trim(),c=groupId(raw),on=!!b.on;
+    if((raw||on)&&!c)return send(res,400,{error:'Guruh ID si notoʻgʻri. Masalan: -1001234567890'});
+    if(on){
+      if(!E.BOT_TOKEN)return send(res,409,{error:'BOT_TOKEN berilmagan'});
+      try{await tgCall('sendMessage',{chat_id:c,text:'🔔 Bot orqali Payme toʻlovlari haqidagi xabarlar shu guruhga ulandi.'})}
+      catch(e){return send(res,409,{error:'Guruhga xabar bormadi: '+e.message+'. Avval botni guruhga qoʻshing'})}
+    }
+    const keep=old.grp.on&&old.grp.c===c;
+    db.paykeys={...cleanPay(db.paykeys),grp:{c,on:on?1:0,t:keep?old.grp.t:Date.now()}};
+    try{await saveK('paykeys')}catch(e){db.paykeys=old;return fail(res,e)}
     return send(res,200,{ok:1,pay:payAdm()});
   }
   if(u==='/api/admin/pay/test'){
@@ -985,6 +1003,7 @@ async function boot(){
   if(SB)setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()},1).catch(()=>{}),12*36e5).unref();
   PAY.reload();
   await payExpire();setInterval(()=>payExpire().catch(e=>console.error('Toʻlov muddati:',e.message)),6e4).unref();
+  setInterval(()=>PAYG.retry().catch(e=>console.error('Payme guruhi:',e.message)),6e4).unref();
   void payRecover().catch(e=>console.error('Toʻlangan buyurtmani davom ettirish xatosi:',e.message));
   IK.start().catch(e=>console.error('iiko ishga tushmadi:',e.message));
   server.listen(PORT,()=>{console.log('Marakand: http://localhost:'+PORT,'| admin:',AP,'| maʼlumot:',SB?'Supabase':'mahalliy fayl');if(!PASS)console.warn('DIQQAT: ADMIN_PASSWORD berilmagan, admin kirish ishlamaydi');else if(PASS.length<10)console.warn('DIQQAT: ADMIN_PASSWORD juda qisqa (kamida 10 belgi boʻlsin)');if(IK.on)console.log('iiko: yoqilgan (menyu va stop-list iiko dan olinadi)');else console.warn('Eslatma: IIKO_* berilmagan, menyu admin paneldagi maʼlumotdan olinadi');if(!E.SECRET)console.warn('DIQQAT: SECRET berilmagan. Server qayta yonganda admin qayta kirishi kerak boʻladi');if(!tgOn())console.warn('Eslatma: BOT_TOKEN/CHAT_ID yoʻq, buyurtmalar Telegramga yuborilmaydi');else{if(!CH_C)console.warn('Eslatma: COURIER_CHAT_ID yoʻq, kuryerlar chati ishlatilmaydi');if(!WA)console.warn('Eslatma: PUBLIC_URL (https) yoʻq: bot polling rejimida ishlaydi va Mini App tugmasi oʻrnatilmaydi. Mahalliy sinov uchun alohida test bot tokenidan foydalaning, chunki polling ishlayotgan serverning webhookini oʻchiradi')}tgStart()});
