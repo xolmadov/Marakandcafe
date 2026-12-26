@@ -307,6 +307,9 @@ const setV=()=>{const g=D.tg,s=D.settings||{},ok=(c,t)=>`<span class="bd ${c?'s3
 <div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div>
 <div class="hint" style="margin:16px 0 6px"><b>Sinab koʻrish.</b> Manzil yozing: sayt shu manzilni qanday topishi, masofa va narxni koʻrasiz (avval «Saqlash» ni bosing).</div>
 <div class="r" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><input id="qa" placeholder="Manzil yoki koordinata: 40.8963, 72.2466" style="flex:1;min-width:220px"><button class="btn" data-a="qtest">Narxni sinab koʻrish</button></div><div id="qtr" class="hint" style="margin-top:8px"></div></div>
+<div class="box"><b>Koʻcha nomlarini toʻgʻrilash</b><div class="hint" style="margin:3px 0 12px">Xaritada koʻchaning eski nomi chiqsa, shu yerga yozing. Har qatorda bitta koʻcha: <b>MFY: eski nomi = yangi nomi</b>. Masalan: <b>Shinam: Chorvador = Tadbirkor</b>. Mijozga, kuryerga va kassaga yangi nom chiqadi.</div>
+<textarea rows="4" maxlength="4000" data-p="settings.strFix" placeholder="Shinam: Chorvador = Tadbirkor">${esc(s.strFix)}</textarea>
+<div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div></div>
 <div class="box"><b>Olib ketish</b><div class="hint" style="margin:3px 0 12px">Yoqilsa, mijoz buyurtma berishda «Yetkazib berish» yoki «Olib ketish»ni tanlaydi. Olib ketishda manzil soʻralmaydi va yetkazish narxi qoʻshilmaydi. Taom «Tayyor» boʻlganda mijozga bot xabar yuboradi.</div>
 <label class="chk"><input type="checkbox" data-p="settings.pkOn" ${s.pkOn?'checked':''}> Olib ketishni yoqish</label>
 <div style="margin-top:12px"><button class="btn p" data-a="setsave">Saqlash</button></div></div>

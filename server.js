@@ -29,18 +29,19 @@ const seedSlides=[
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
 const hours=require('./hours');
-const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.895001,lng:72.252775,delFirst:5000,delKm:2500,delTol:200,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,payOn:0,svcOn:0,svcId:'',svcP:5000,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
-const DC=require('./discount'),CB=require('./cashback');
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.895001,lng:72.252775,delFirst:5000,delKm:2500,delTol:200,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,payOn:0,svcOn:0,svcId:'',svcP:5000,strFix:'',cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
+const DC=require('./discount'),CB=require('./cashback'),ST=require('./streets');
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
 const uuidIn=x=>{x=String(x||'').trim().toLowerCase();return/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x)?x:''};
 const cleanSettings=s=>{s=s||{};return{
   scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
-  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delTol:Math.round(numIn(s.delTol,0,900,SET_DEF.delTol)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,payOn:s.payOn&&s.payOn!=='0'?1:0,svcOn:s.svcOn&&s.svcOn!=='0'&&uuidIn(s.svcId)?1:0,svcId:uuidIn(s.svcId),svcP:Math.round(numIn(s.svcP,1,1e6,SET_DEF.svcP)),firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delTol:Math.round(numIn(s.delTol,0,900,SET_DEF.delTol)),strFix:cl(s.strFix,4000),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,payOn:s.payOn&&s.payOn!=='0'?1:0,svcOn:s.svcOn&&s.svcOn!=='0'&&uuidIn(s.svcId)?1:0,svcId:uuidIn(s.svcId),svcP:Math.round(numIn(s.svcP,1,1e6,SET_DEF.svcP)),firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},paykeys:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
+const stFix=a=>{const t=cfgFull().strFix;return t?ST.apply(a,ST.parse(t).rules):a}; // eski koʻcha nomi → yangi nomi
 // Onlayn toʻlov sozlamadan yoqiladi. Oʻchiq paytda uni faqat panelga kirgan admin koʻradi (sinab koʻrish uchun)
 // Payme sinov kaliti turganda Payme mijozlarga umuman koʻrinmaydi
 // Click kalitlari paneldan kiritilgan boʻlsa, mijozlarga faqat alohida ruxsat berilgach koʻrinadi
@@ -107,7 +108,7 @@ async function geocode(addr,c){
 const noC=t=>String(t||'').replace(/^\s*(?:O[ʻʼ‘’'`]?zbekiston|Ўзбекистон|Узбекистан|Uzbekistan)\s*,\s*/i,'').trim();
 let LREV='';
 async function yRev(key,la,lo,kind){
-  const ex={geocode:lo+','+la,results:'1'};if(kind)ex.kind=kind;
+  const ex={geocode:(+lo).toFixed(6)+','+(+la).toFixed(6),results:'1'};if(kind)ex.kind=kind;
   const o=((await ygeoReq(key,ex))[0]||{}).GeoObject;if(!o)return null;
   const m=(o.metaDataProperty||{}).GeocoderMetaData||{},comp=(m.Address||{}).Components||[];
   return{text:cl(m.text||[o.description,o.name].filter(Boolean).join(', '),200),street:comp.some(x=>x.kind==='street'),house:comp.some(x=>x.kind==='house')};
@@ -149,7 +150,7 @@ async function suggest(q,c){
   const key=yKey(c);let out=[];
   if(key){try{out=(await ygeoReq(key,{geocode:q,results:'6',ll:c.lng+','+c.lat,spn:'0.5,0.5',rspn:'0'})).map(f=>gObj(f.GeoObject)).filter(Boolean)}catch(e){console.error('Yandex qidiruv xatosi:',e.message)}}
   if(!out.length){try{const d=.4,u=new URL(NOM+'/search');u.search=new URLSearchParams({format:'jsonv2',limit:'6',countrycodes:'uz',q,viewbox:[c.lng-d,c.lat+d,c.lng+d,c.lat-d].join(','),bounded:'0','accept-language':'uz,ru'});out=(await getJson(u)).map(r=>({lat:+r.lat,lng:+r.lon,text:cl(r.display_name,200)}))}catch(e){}}
-  return out.slice(0,6).map(r=>({t:noC(r.text),lat:+r.lat.toFixed(6),lng:+r.lng.toFixed(6)}));
+  return out.slice(0,6).map(r=>({t:stFix(noC(r.text)),lat:+r.lat.toFixed(6),lng:+r.lng.toFixed(6)}));
 }
 // Yoʻl masofasi (OSRM). Xizmat javob bermasa: toʻgʻri chiziq × 1.3 (taxminiy, est=1)
 async function roadKm(la,lo,c){
@@ -173,7 +174,7 @@ async function quote(b,allowAddr){
   const d=await roadKm(p.lat,p.lng,c);
   if(d.air>MAXKM)throw new Error(src==='pin'?'Bu joy yetkazish hududidan tashqarida':'Manzil yetkazish hududidan tashqarida yoki notoʻgʻri aniqlandi. Xaritadan belgilang');
   const km=Math.round(d.km*10)/10;
-  return{on:1,fee:feeOf(km,c),km,lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6),src,found,apx,est:d.est};
+  return{on:1,fee:feeOf(km,c),km,lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6),src,found:stFix(found),apx,est:d.est};
 }
 // ---- Supabase (REST, kutubxonasiz) ----
 const sbh=x=>({apikey:SB.k,...(SB.k.startsWith('sb_')?{}:{authorization:'Bearer '+SB.k}),...x});
@@ -758,7 +759,7 @@ const server=http.createServer(async(req,res)=>{try{
     const sg=u==='/api/suggest',rv=u==='/api/rev',qk=sg?'s'+ip:rv?'r'+ip:ip,qn=Date.now(),ql=(quoT.get(qk)||[]).filter(t=>qn-t<6e4);if(ql.length>=(sg?90:rv?150:40))return send(res,429,{error:'Juda koʻp soʻrov. Birozdan keyin urinib koʻring'});ql.push(qn);quoT.set(qk,ql);
     if(u==='/api/maplog'){if(b.g)MAPGPS=cl(b.g,200);else if(b.i)MAPINFO=cl(b.i,200);else MAPERR={t:Date.now(),e:cl(b.e,300),csp:cl(b.csp,400)};return send(res,200,{ok:1})}
     if(sg)return send(res,200,{list:await suggest(b.q,cfgFull())});
-    if(u==='/api/rev'){const p=ptOf(b);if(!p)return send(res,400,{error:'Koordinata notoʻgʻri'});return send(res,200,{addr:await Promise.race([revgeo(p.lat,p.lng,cfgFull()).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),9000))])})}
+    if(u==='/api/rev'){const p=ptOf(b);if(!p)return send(res,400,{error:'Koordinata notoʻgʻri'});return send(res,200,{addr:stFix(await Promise.race([revgeo(p.lat,p.lng,cfgFull()).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),9000))]))})}
     try{return send(res,200,await quote(b))}catch(e){return send(res,400,{error:e.message})}
   }
   if(u==='/api/pay/cancel'){
@@ -783,7 +784,7 @@ const server=http.createServer(async(req,res)=>{try{
     for(const it of Array.isArray(b.items)?b.items.slice(0,40):[]){const m=menuSrc().find(x=>String(x.id)===String(it.id)&&x.a),q=Math.floor(+it.q);if(m&&m.stop){gone.push(m.n);continue}if(m&&q>=1&&q<=50){items.push({...(IK.on?{id:String(m.id),...(m.sz?{sz:m.sz}:{})}:{}),n:m.n,q,p:m.p});total+=m.p*q}}
     if(gone.length)return send(res,400,{error:'Hozir tugagan: '+gone.join(', ')+'. Ularni savatdan olib tashlang'});
     const pk=b.pk?1:0;if(pk&&!cfgFull().pkOn)return send(res,400,{error:'Olib ketish hozir ishlamaydi. Yetkazib berishni tanlang'});
-    const name=cl(b.name,60),addr=pk?'Olib ketish · '+cfgFull().address:cl(b.addr,260)||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
+    const name=cl(b.name,60),addr=pk?'Olib ketish · '+cfgFull().address:stFix(cl(b.addr,260))||'Xaritada belgilangan nuqta',pd=String(b.phone||'').replace(/\D/g,''),nd=pd.startsWith('998')?pd.slice(3):pd.replace(/^0+/,''),phone=nd.length===9?`+998 ${nd.slice(0,2)} ${nd.slice(2,5)} ${nd.slice(5,7)} ${nd.slice(7)}`:'';
     if(!items.length)return send(res,400,{error:'Savat boʻsh yoki taomlar mavjud emas'});
     if(!name)return send(res,400,{error:'Ismingizni kiriting'});
     if(!phone)return send(res,400,{error:'Telefon raqamini toʻliq kiriting: +998 XX XXX XX XX'});
@@ -944,6 +945,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(u==='/api/admin/settings'&&b.settings&&typeof b.settings==='object'){
     const next={...cfgFull(),...b.settings};
     if(+next.svcOn&&!uuidIn(next.svcId))return send(res,400,{error:'Yetkazish xizmatini avtomatik qoʻshish uchun iiko dagi xizmat ID sini toʻgʻri kiriting'});
+    const sb=ST.parse(next.strFix).bad;if(sb.length)return send(res,400,{error:'Koʻcha nomi qatori notoʻgʻri: «'+cl(sb[0],80)+'». Bunday yozing: Shinam: Chorvador = Tadbirkor'});
     if(!hours.valid(next))return send(res,400,{error:'Ochilish va yopilish vaqtlarini HH:MM formatida, bir-biridan farqli kiriting.'});
     const prev=db.settings;
     db.settings=cleanSettings(next);

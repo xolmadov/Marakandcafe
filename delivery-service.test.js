@@ -68,3 +68,17 @@ test('yetkazish narxi: masofa kafe nuqtasidan, km 200 m gacha oshsa keyingi km q
   assert.equal((await(await s.post('/api/admin/settings',{settings:{...d,delTol:'0'}})).json()).settings.delTol,0);
   assert.deepEqual([await quote(1000),await quote(1130),await quote(2000),await quote(2100)],[5000,7500,7500,10000]); // 0 — avvalgi qoida
 });
+test('koʻcha nomi: paneldagi roʻyxat xaritadan kelgan manzilga qoʻllanadi, koordinata aniq yuboriladi',async t=>{
+  const asked=[];
+  const ya=http.createServer((q,s)=>{const u=new URL(q.url,'http://x');asked.push(u.searchParams.get('geocode'));s.setHeader('content-type','application/json');
+    s.end(JSON.stringify({response:{GeoObjectCollection:{featureMember:[{GeoObject:{Point:{pos:'72.2518 40.8793'},metaDataProperty:{GeocoderMetaData:{precision:'exact',text:'Oʻzbekiston, Andijon viloyati, Izboskan tumani, Poytug‘, Shinam mahalla fuqarolar yigʻini, Chorvador koʻchasi, 42',Address:{Components:[{kind:'street'},{kind:'house'}]}}}}}]}}}))});
+  const yp=await listen(ya);t.after(()=>{ya.closeAllConnections();ya.close()});
+  const s=await boot(t,{orders:[],env:{YANDEX_GEO_URL:'http://127.0.0.1:'+yp+'/',YANDEX_GEO_KEY:'k'}});
+  const rev=async()=>(await(await s.post('/api/rev',{lat:40.88,lng:72.2518})).json()).addr,pre='Andijon viloyati, Izboskan tumani, Poytug‘, Shinam mahalla fuqarolar yigʻini, ';
+  assert.equal(await rev(),pre+'Chorvador koʻchasi, 42');assert.equal(asked[0],'72.251800,40.880000');
+  const d=(await s.data()).settings;assert.equal(d.strFix,'');
+  assert.equal((await s.post('/api/admin/settings',{settings:{...d,strFix:'Chorvador Tadbirkor'}})).status,400);
+  assert.equal((await s.post('/api/admin/settings',{settings:{...d,strFix:'Shinam: Chorvador = Tadbirkor'}})).status,200);
+  assert.equal(await rev(),pre+'Tadbirkor koʻchasi, 42'); // xotiradagi eski javobga ham qoʻllanadi
+  assert.equal((await(await s.post('/api/suggest',{q:'chorvador'})).json()).list[0].t,pre+'Tadbirkor koʻchasi, 42');
+});
