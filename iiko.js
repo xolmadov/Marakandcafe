@@ -3,7 +3,7 @@
 // Maxfiy kalitlar FAQAT environment o'zgaruvchilaridan o'qiladi (IIKO_APP_ID, IIKO_CLIENT_SECRET, IIKO_API_KEY).
 // Buyurtma iiko kassasiga faqat IIKO_ORDERS=1 boʻlsa yuboriladi ("Доставка" zalidagi stolga).
 const { payText } = require('./payments');
-module.exports = function createIiko({ env: E, persist, log = console }) {
+module.exports = function createIiko({ env: E, persist, log = console, service = () => null }) {
   const BASE = (E.IIKO_BASE_URL || 'https://api-ru.iiko.services').replace(/\/+$/, '');
   const APP_ID = (E.IIKO_APP_ID || '').trim();
   const SECRET = (E.IIKO_CLIENT_SECRET || '').trim();
@@ -400,9 +400,18 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
   }
   // Kassa printerlari Oʻzbekcha ʻ/ʼ belgilarini "?" qilib chiqaradi — oddiy apostrofga almashtiramiz.
   const printable = s => String(s == null ? '' : s).replace(/[\u02BB\u02BC\u2018\u2019\u0060\u00B4]/g, "'");
-  // Yetkazish haqi va jami summa izohga yozilmaydi: yetkazish xizmatini kassir buyurtmaga qoʻlda qoʻshadi,
-  // jami summa esa iiko'da "Итого к оплате" da koʻrinadi.
-  const orderInfo = (o, applied) => printable([`Dostavka bot #${o.id}`, o.pk && "OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin", o.ps === 'paid' && payText(o), o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, o.ps !== 'paid' && payText(o)].filter(Boolean).join(' | '));
+  // Yetkazish xizmati (iiko'dagi DOSTAVKA XIZMAT) buyurtmaga miqdor bilan qoʻshiladi: 7500 soʻm = 1,5 × 5000.
+  // service() — paneldagi sozlama {on, id, price}. Qoʻshish shart emas boʻlsa null, summani aniq chiqarib boʻlmasa {item: null}
+  function serviceItem(o) {
+    const s = service(), fee = +o.fee || 0;
+    if (!s || !s.on || !s.id || !(+s.price > 0) || o.pk || fee <= 0) return null;
+    const amount = Math.round(fee / s.price * 1000) / 1000;
+    const exact = amount > 0 && amount < 1000 && Math.abs(amount * s.price - fee) < 0.5;
+    return { item: exact ? { type: 'Product', productId: String(s.id), amount, price: +s.price } : null };
+  }
+  // Yetkazish haqi va jami summa izohga yozilmaydi (summa buyurtma ichida va "Итого к оплате" da koʻrinadi).
+  // serviced: true — xizmatni bot qoʻshdi, false — qoʻsha olmadi, undefined — avtomatik qoʻshish oʻchiq yoki kerak emas
+  const orderInfo = (o, applied, serviced) => printable([`Dostavka bot #${o.id}`, serviced === true && "Dostavka xizmati QO'SHILGAN, qayta qo'shilmasin", serviced === false && `DIQQAT: dostavka xizmati ${o.fee} so'mni qo'lda qo'shing`, o.pk && "OLIB KETISH 1-xonadan, dostavka xizmati qo'shilmasin", o.ps === 'paid' && payText(o), o.disc > 0 && (applied ? `Birinchi buyurtma: chegirma ${o.dp}% berildi` : `DIQQAT: ${o.dp}% chegirma, ${o.disc} so'mni qo'lda ayiring`), o.cbu > 0 && (applied ? `Keshbek ${o.cbu} so'm ayirildi` : `DIQQAT: keshbek ${o.cbu} so'mni qo'lda ayiring`), o.name, o.phone, !o.pk && o.addr, o.note && 'Izoh: ' + o.note, o.ps !== 'paid' && payText(o)].filter(Boolean).join(' | '));
   async function createDeliveryOrder(o) {
     if (!ORDERS) throw new Error('IIKO_ORDERS yoqilmagan');
     const org = await ensureOrg();
@@ -432,8 +441,10 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       { ...coords, comment: note, address: { type: 'legacy', street: { name: (note || 'Manzil izohda').slice(0, 60), city: '' }, house: '-' } },
     ];
     const send = order => call('/api/1/deliveries/create', { organizationId: org, terminalGroupId: tg, order }, 60000);
-    const attempt = async withDisc => {
-      const body = { ...base, comment: orderInfo(o, withDisc).slice(0, 480), ...(withDisc ? { discountsInfo: { discounts: [{ type: 'RMS', discountTypeId: discId, sum: cut }] } } : {}) };
+    const svc = serviceItem(o);
+    const attempt = async (withDisc, withSvc) => {
+      const serviced = svc ? withSvc : undefined;
+      const body = { ...base, ...(withSvc ? { items: [...items, svc.item] } : {}), comment: orderInfo(o, withDisc, serviced).slice(0, 480), ...(withDisc ? { discountsInfo: { discounts: [{ type: 'RMS', discountTypeId: discId, sum: cut }] } } : {}) };
       let j, last;
       for (const p of points) {
         try { j = await send(p ? { ...body, deliveryPoint: p } : body); break; }
@@ -444,7 +455,7 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
         }
       }
       if (!j) throw last;
-      const res = { kind: 'delivery', service, section: pickup ? 'Самовывоз' : 'Доставка', table: '', discounted: withDisc, orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
+      const res = { kind: 'delivery', service, section: pickup ? 'Самовывоз' : 'Доставка', table: '', discounted: withDisc, ...(svc ? { serviced } : {}), orderId: (j.orderInfo || {}).id || '', correlationId: j.correlationId || '' };
       const ci = j.orderInfo && j.orderInfo.creationStatus;
       if (ci === 'Error') { const x = j.orderInfo.errorInfo || {}; throw Object.assign(new Error(short(x.message || x.description || 'iiko Error')), res, { rejected: true }); }
       if (ci !== 'Success' && res.correlationId) {
@@ -453,14 +464,20 @@ module.exports = function createIiko({ env: E, persist, log = console }) {
       }
       return res;
     };
-    if (!discId) return attempt(false);
-    try { return await attempt(true); }
-    catch (e) {
-      // Faqat iiko aniq rad etganda qayta yuboramiz (vaqt tugagan boʻlsa — yoʻq, aks holda buyurtma ikkita boʻlib qoladi)
-      if (e.status !== 400 && !e.rejected) throw e;
-      log.error('iiko chegirmani qabul qilmadi, buyurtma chegirmasiz yuboriladi:', short(e.message));
-      D.id = ''; D.err = short(e.message);
-      return attempt(false);
+    // Xizmat yoki chegirma rad etilsa, buyurtma ularsiz ketadi va kassirga izohda qoʻlda qilish yoziladi
+    const d = !!discId, x = !!(svc && svc.item);
+    const plans = [[d, x], ...(x ? [[d, false]] : []), ...(d ? [[false, x]] : []), ...(d && x ? [[false, false]] : [])];
+    for (let i = 0; ; i++) {
+      const [withDisc, withSvc] = plans[i];
+      try {
+        return await attempt(withDisc, withSvc);
+      } catch (e) {
+        // Faqat iiko aniq rad etganda qayta yuboramiz (vaqt tugagan boʻlsa — yoʻq, aks holda buyurtma ikkita boʻlib qoladi)
+        if (i === plans.length - 1 || (e.status !== 400 && !e.rejected)) throw e;
+        log.error(`iiko buyurtmani qabul qilmadi (chegirma: ${withDisc ? 'bor' : 'yoʻq'}, xizmat: ${withSvc ? 'bor' : 'yoʻq'}), boshqacha yuboriladi:`, short(e.message));
+        // Xizmatsiz ham oʻtmagan boʻlsa, sabab chegirmada: keyingi buyurtmada tur qaytadan qidiriladi
+        if (withDisc && !withSvc) { D.id = ''; D.err = short(e.message); }
+      }
     }
   }
   const createOrder = o => (MODE === 'delivery' ? createDeliveryOrder(o) : createTableOrder(o));

@@ -29,14 +29,15 @@ const seedSlides=[
 const seedGal=[{id:1,img:'/photos/p1.jpg',t:''},{id:2,img:'/photos/p3.jpg',t:''},{id:3,img:'/photos/p2.jpg',t:''}];
 // ---- kafe maʼlumotlari (admin paneldan oʻzgartiriladi) va menyu kategoriyalari ----
 const hours=require('./hours');
-const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,payOn:0,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
+const SET_DEF={...hours.defaults,phone:'1414',address:'Poytugʻ, Alisher Navoiy MFY, Alisher Navoiy 2-berk koʻchasi, 3',hours:'07:00 – 23:00',rating:'4.2 · Yandex Xaritalar',telegram:'',instagram:'https://www.instagram.com/marakand_poytug',lat:40.892109,lng:72.252442,delFirst:5000,delKm:2500,delOn:1,pkOn:0,minOn:0,minSum:0,firstOn:0,firstPct:20,payOn:0,svcOn:0,svcId:'',svcP:5000,cbOn:0,cbPct1:2,cbPct2:3,cbRef:5,cbLim:3,cbRefLim:1,cbTest:'',yandexKey:'',yandexGeoKey:''};
 const DC=require('./discount'),CB=require('./cashback');
 const urlOk=s=>/^https?:\/\/[^\s<>"']{3,200}$/i.test(String(s||'').trim())?String(s).trim():'';
 const numIn=(v,min,max,d)=>{const x=v===''||v==null?NaN:+v;return Number.isFinite(x)&&x>=min&&x<=max?x:d};
+const uuidIn=x=>{x=String(x||'').trim().toLowerCase();return/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x)?x:''};
 const cleanSettings=s=>{s=s||{};return{
   scheduled:s.scheduled&&s.scheduled!=='0'?1:0,paused:s.paused&&s.paused!=='0'?1:0,
   opens:hours.valid(s)?s.opens:hours.defaults.opens,closes:hours.valid(s)?s.closes:hours.defaults.closes,
-  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,payOn:s.payOn&&s.payOn!=='0'?1:0,firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
+  phone:cl(s.phone,30)||SET_DEF.phone,address:cl(s.address,200)||SET_DEF.address,hours:cl(s.hours,40)||SET_DEF.hours,rating:cl(s.rating,60),telegram:urlOk(s.telegram),instagram:urlOk(s.instagram),yandexKey:cl(s.yandexKey,80).replace(/[^\w-]/g,''),yandexGeoKey:cl(s.yandexGeoKey,80).replace(/[^\w-]/g,''),lat:numIn(s.lat,-90,90,SET_DEF.lat),lng:numIn(s.lng,-180,180,SET_DEF.lng),delFirst:Math.round(numIn(s.delFirst,0,1e6,SET_DEF.delFirst)),delKm:Math.round(numIn(s.delKm,0,1e6,SET_DEF.delKm)),delOn:s.delOn===undefined?SET_DEF.delOn:(s.delOn&&s.delOn!=='0'?1:0),pkOn:s.pkOn&&s.pkOn!=='0'?1:0,minOn:s.minOn&&s.minOn!=='0'?1:0,minSum:Math.round(numIn(s.minSum,0,1e9,0)),firstOn:s.firstOn&&s.firstOn!=='0'?1:0,payOn:s.payOn&&s.payOn!=='0'?1:0,svcOn:s.svcOn&&s.svcOn!=='0'&&uuidIn(s.svcId)?1:0,svcId:uuidIn(s.svcId),svcP:Math.round(numIn(s.svcP,1,1e6,SET_DEF.svcP)),firstPct:Math.round(numIn(s.firstPct,1,50,SET_DEF.firstPct)),cbOn:s.cbOn&&s.cbOn!=='0'?1:0,cbPct1:numIn(s.cbPct1,0,20,SET_DEF.cbPct1),cbPct2:numIn(s.cbPct2,0,20,SET_DEF.cbPct2),cbRef:numIn(s.cbRef,0,20,SET_DEF.cbRef),cbLim:Math.round(numIn(s.cbLim,1,100,SET_DEF.cbLim)),cbRefLim:Math.round(numIn(s.cbRefLim,1,100,SET_DEF.cbRefLim)),cbTest:cl(s.cbTest,200).replace(/[^\w@,; ]/g,'')}};
 const cleanCats=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>cl(x,30)).filter(Boolean))].slice(0,30);
 let db={menu:seedMenu,cats:cleanCats(seedMenu.map(m=>m.c)),settings:{},orders:[],slides:seedSlides,gallery:seedGal,about:{img:'/photos/p1.jpg'},users:{},inboxes:{},stats:{},paykeys:{},lastId:1000,ord:{ids:[],cats:[]}};
 const cfgFull=()=>({...SET_DEF,...db.settings});
@@ -218,7 +219,7 @@ const saveLocal=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSyn
 const saveK=async k=>{if(SB)await sbPut(k,db[k]);else saveLocal()};
 // ---- iiko Cloud API (menyu + stop-list). IIKO_APP_ID, IIKO_CLIENT_SECRET, IIKO_API_KEY berilsa yoqiladi ----
 const IKF=path.join(DIR,'iiko-cache.json');
-const IK=require('./iiko')({env:E,persist:{
+const IK=require('./iiko')({env:E,service:()=>{const c=cfgFull();return{on:c.svcOn,id:c.svcId,price:c.svcP}},persist:{
   load:async()=>{if(SB){const r=await sbFetch(`${SB.u}/rest/v1/kv?select=value&key=eq.iiko`,{headers:sbh()}),a=await r.json();return a[0]&&a[0].value||null}try{return JSON.parse(fs.readFileSync(IKF,'utf8'))}catch{return null}},
   save:async v=>{if(SB)await sbPut('iiko',v);else{fs.writeFileSync(IKF+'.tmp',JSON.stringify(v));fs.renameSync(IKF+'.tmp',IKF)}}}});
 // iiko menyusi faqat OʻQILADI. Bizda faqat tartib saqlanadi: db.ord = { ids: [taom id lar tartibi], cats: [kategoriya nomlari tartibi] }. iiko ga hech narsa yuborilmaydi.
@@ -257,6 +258,7 @@ function msgText(o){
   const who=o.uid?`<a href="tg://user?id=${o.uid}">${h(o.name)}</a>`:h(o.name);
   let t=`${emo(o)} <b>Buyurtma #${o.id}</b> · <i>${lab(o)}</i>\n👤 ${who}\n📞 ${h(o.phone)}\n${o.pk?'🏃 <b>OLIB KETISH</b> (1-xonadan oladi'+(o.ps?'':', toʻlov ham 1-xonada')+')':'📍 '+h(o.addr)}\n━━━━━━━━\n`+o.items.map(i=>`• ${h(i.n)} × ${i.q} — ${(i.p*i.q).toLocaleString('ru-RU')}`).join('\n')+(o.disc?`\n🎁 Birinchi buyurtma chegirmasi ${o.dp}% — −${o.disc.toLocaleString('ru-RU')}`:'')+(o.cbu?`\n💰 Keshbek ishlatildi — −${o.cbu.toLocaleString('ru-RU')}`:'')+(o.fee?`\n🚚 Yetkazish${o.km?` (${o.km} km)`:''} — ${o.fee.toLocaleString('ru-RU')}${o.es||o.ax?' ⚠️ taxminiy':''}`:'')+`\n━━━━━━━━\n💰 <b>Jami: ${o.total.toLocaleString('ru-RU')} soʻm</b> (${o.pay})`+(o.ps==='paid'?(o.st===4?'\n⚠️ <b>BEKOR QILINDI, LEKIN TOʻLANGAN: mijozga pulni qaytaring</b>':'\n✅ <b>TOʻLANGAN, mijozdan pul olinmaydi</b>'):o.ps==='back'?'\n↩️ <b>Pul mijozga qaytarilgan</b>':'')+(o.note?`\n💬 ${h(o.note)}`:'')+(o.lat!=null?`\n🗺 <a href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&amp;z=17&amp;l=map">Yandex</a> · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}">Google</a>${o.ls==='addr'?` (manzil matndan aniqlandi${o.ax?', taxminiy':''})`:''}`:'');
   if(DC.off(o)&&o.ik&&o.ik.st==='ok'&&!o.ik.dc)t+=`\n⚠️ <b>Chegirma kassaga oʻtmadi:</b> kassir ${DC.off(o).toLocaleString('ru-RU')} soʻmni qoʻlda ayirsin`;
+  if(o.fee&&o.ik&&o.ik.st==='ok'&&o.ik.sv===0)t+=`\n⚠️ <b>Dostavka xizmati kassaga oʻtmadi:</b> kassir ${o.fee.toLocaleString('ru-RU')} soʻmni qoʻlda qoʻshsin`;
   if(o.ik)t+='\n'+(o.ik.st==='ok'?(o.ik.dv?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||'Доставка'))}</b> (kassada «Доставка» → Неподтв.)`:o.ik.tb?`🧾 Kassaga tushdi: <b>${h(String(o.ik.sec||''))}, ${h(String(o.ik.tb))}-stol</b>`:'🧾 Kassaga tushdi: <b>stolsiz buyurtma</b> (kassada ochiq buyurtmalar roʻyxatida)'):o.ik.st==='err'?`⚠️ <b>Kassaga tushmadi:</b> ${h(String(o.ik.err||''))}`:'⏳ Kassaga yuborilmoqda…');
   const L=(o.log||[]).filter(e=>LG[e.k]);
   if(L.length)t+='\n━━━━━━━━\n'+L.map(e=>`${o.pk&&e.k==='dl'?'📦 Mijozga topshirdi':LG[e.k]}: <b>${h(e.by||'')}</b>${RT[e.r]||''} · ${tm(e.t)}`).join('\n');
@@ -460,7 +462,7 @@ async function iikoSend(o){
   o.ik={st:'wait',t:Date.now()};await saveOrder(o).catch(()=>{});await renderChats(o);
   try{
     const r=await IK.createOrder(o);
-    o.ik={st:'ok',t:Date.now(),sec:r.section,tb:r.table,id:r.orderId,...(r.kind==='delivery'?{dv:1}:{}),...(r.discounted?{dc:1}:{})};
+    o.ik={st:'ok',t:Date.now(),sec:r.section,tb:r.table,id:r.orderId,...(r.kind==='delivery'?{dv:1}:{}),...(r.discounted?{dc:1}:{}),...(r.serviced===undefined?{}:{sv:r.serviced?1:0})};
     console.log(`iiko: buyurtma #${o.id} → ${r.kind==='delivery'?'dostavka ('+r.section+')':r.section+', '+r.table+'-stol'}`);
   }catch(e){
     o.ik={st:'err',t:Date.now(),err:cl(e.message,200),...(e.table?{sec:e.section,tb:e.table}:{})};
@@ -941,6 +943,7 @@ const server=http.createServer(async(req,res)=>{try{
   }
   if(u==='/api/admin/settings'&&b.settings&&typeof b.settings==='object'){
     const next={...cfgFull(),...b.settings};
+    if(+next.svcOn&&!uuidIn(next.svcId))return send(res,400,{error:'Yetkazish xizmatini avtomatik qoʻshish uchun iiko dagi xizmat ID sini toʻgʻri kiriting'});
     if(!hours.valid(next))return send(res,400,{error:'Ochilish va yopilish vaqtlarini HH:MM formatida, bir-biridan farqli kiriting.'});
     const prev=db.settings;
     db.settings=cleanSettings(next);

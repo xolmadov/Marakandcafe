@@ -203,3 +203,48 @@ test('onlayn toʻlangan buyurtma izohida kassir uchun toʻlov aniq yoziladi', as
     assert.match(c, /TO'LANGAN \(Click\): 30000 so'm, yetkazish 5000 so'm shu ichida\. Mijozdan pul olinmaydi/);
   } finally { m.restore(); }
 });
+
+const SVC = { on: 1, id: 'svc1', price: 5000 };
+const withSvc = (env = dEnv) => createIiko({ env, log: silent, service: () => SVC });
+test('yetkazish xizmati naqd va onlayn buyurtmaga aniq summada qoʻshiladi, kassir qayta qoʻshmaydi', async () => {
+  for (const [fee, amount] of [[5000, 1], [7500, 1.5], [10000, 2], [6200, 1.24]]) for (const paid of [{}, { pay: 'Click', ps: 'paid' }]) {
+    const m = mockFetch(() => [200, ok]);
+    try {
+      const o = { ...order, fee, total: 25000 + fee, ...paid }, r = await withSvc().createOrder(o), [s] = sentOrders(m);
+      assert.deepEqual(s.items[1], { type: 'Product', productId: 'svc1', amount, price: 5000 });
+      assert.equal(Math.round(s.items.reduce((a, i) => a + i.amount * i.price, 0)), o.total, 'kassadagi jami = mijoz toʻlaydigan summa');
+      assert.match(s.comment, /Dostavka xizmati QO'SHILGAN, qayta qo'shilmasin/);
+      assert.equal(r.serviced, true);
+    } finally { m.restore(); }
+  }
+});
+test('olib ketish, yetkazishsiz va oʻchiq holatda xizmat qoʻshilmaydi', async () => {
+  for (const [o, s] of [[{ ...order, pk: 1, fee: 0 }, SVC], [{ ...order, fee: 0 }, SVC], [order, { ...SVC, on: 0 }], [order, { ...SVC, id: '' }], [order, null]]) {
+    const m = mockFetch(() => [200, ok]);
+    try {
+      const r = await createIiko({ env: dEnv, log: silent, service: () => s }).createOrder(o), [x] = sentOrders(m);
+      assert.equal(x.items.length, 1); assert.equal(r.serviced, undefined); assert.doesNotMatch(x.comment, /QO'SHILGAN|qo'lda/);
+    } finally { m.restore(); }
+  }
+});
+test('iiko xizmatni rad etsa, buyurtma xizmatsiz ketadi va kassir ogohlantiriladi; chegirma saqlanadi', async () => {
+  const has = b => b.order.items.some(i => i.productId === 'svc1');
+  for (const reply of [[400, { errorDescription: 'bad item' }], [200, { correlationId: 'c1', orderInfo: { creationStatus: 'Error', errorInfo: { message: 'Product not in menu' } } }]]) {
+    const m = mockFetch((p, b) => (p === '/api/1/discounts' ? [200, DISC] : b.order && has(b) ? reply : [200, ok]));
+    try {
+      const r = await withSvc().createOrder({ ...dOrder, fee: 7500 }), s = sentOrders(m);
+      assert.equal(s.length, 2); assert.equal(s[1].items.length, 1);
+      assert.match(s[1].comment, /DIQQAT: dostavka xizmati 7500 so'mni qo'lda qo'shing/);
+      assert.deepEqual([r.serviced, r.discounted], [false, true]);
+    } finally { m.restore(); }
+  }
+});
+test('iiko chegirmani rad etsa, xizmat baribir qoʻshiladi; server xatosida qayta yuborilmaydi', async () => {
+  const m = mockFetch((p, b) => (p === '/api/1/discounts' ? [200, DISC] : b.order && b.order.discountsInfo ? [400, {}] : [200, ok]));
+  try {
+    const r = await withSvc().createOrder(dOrder);
+    assert.deepEqual([sentOrders(m).length, r.serviced, r.discounted], [3, true, false]);
+  } finally { m.restore(); }
+  const n = mockFetch(p => (p === '/api/1/discounts' ? [200, DISC] : [500, {}]));
+  try { await assert.rejects(withSvc().createOrder(dOrder)); assert.equal(sentOrders(n).length, 1); } finally { n.restore(); }
+});
