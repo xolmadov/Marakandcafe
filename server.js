@@ -49,8 +49,8 @@ const keyIn=x=>typeof x==='string'&&/^[\x21-\x7e]{8,100}$/.test(x.trim())?x.trim
 const cleanPay=x=>{x=x&&typeof x==='object'?x:{};return{id:/^[a-f0-9]{24}$/i.test(x.id||'')?x.id:'',field:/^[\w-]{1,40}$/.test(x.field||'')?x.field:'order_id',tk:keyIn(x.tk),k:keyIn(x.k),live:x.live?1:0,click:cleanClick(x.click)}};
 const clickId=x=>/^\d{1,12}$/.test(String(x??'').trim())?String(x).trim():'';
 const cleanClick=x=>{x=x&&typeof x==='object'?x:{};return{s:clickId(x.s),m:clickId(x.m),k:keyIn(x.k),live:x.live?1:0}};
-const clickConf=()=>{const c=cleanClick((db.paykeys||{}).click);return c.s&&c.m&&c.k?{service:c.s,merchant:c.m,key:c.k,live:c.live}:null};
-const clickHidden=()=>{const c=clickConf();return !!c&&!c.live};
+const clickConf=()=>{const c=cleanClick((db.paykeys||{}).click);return c.s&&c.m&&c.k?{service:c.s,merchant:c.m,key:c.k,test:!c.live}:null};
+const clickHidden=()=>{const c=clickConf();return !!c&&c.test};
 // Click kabinetiga yoziladigan manzil: doimiy IP ga ulangan domen
 const CLICK_URL=(E.CLICK_URL||'https://marakandcafe.uz').trim().replace(/\/+$/,'')+'/api/pay/click';
 const payConf=()=>{const p=db.paykeys;return p&&p.id?{merchant:p.id,key:p.live?p.k:p.tk,field:p.field,test:!p.live}:null};
@@ -421,13 +421,13 @@ async function dispatchOrder(o){
 }
 const PAY=createPayments({env:E,conf:payConf,clickConf,orders:()=>db.orders,save:saveOrder,
   onPaid:async o=>{
-    if(o.tst)return void payAlert(`🧪 SINOV: Payme sinov toʻlovi #${o.id} oʻtdi. Bu haqiqiy buyurtma emas, kassaga yuborilmadi.`);
+    if(o.tst)return void payAlert(`🧪 SINOV: ${o.pay} sinov toʻlovi #${o.id} oʻtdi. Bu haqiqiy buyurtma emas, kassaga yuborilmadi.`);
     const x=o.uid&&db.users[o.uid];if(x){x.n++;saveUser(x)}void notifyUser(o,'paid');await dispatchOrder(o)},
   onRefund:async o=>{
     // Yoʻlga chiqmagan buyurtma pul qaytarilganda bekor boʻladi
     const cancel=o.st<2;
     if(cancel)await sysCancel(o,'Payme');
-    if(o.tst)return void payAlert(`🧪 SINOV: Payme sinov toʻlovi #${o.id} qaytarildi.`);
+    if(o.tst)return void payAlert(`🧪 SINOV: ${o.pay} sinov toʻlovi #${o.id} qaytarildi.`);
     await payAlert(`↩️ Buyurtma #${o.id}: ${fmtN(o.total)} soʻm ${o.pay} orqali mijozga qaytarildi.`+(cancel?' Buyurtma bekor boʻldi, kassada ham bekor qiling.':''));
     await Promise.allSettled([renderChats(o),notifyUser(o,'back')]);
   }});
@@ -888,6 +888,17 @@ const server=http.createServer(async(req,res)=>{try{
     try{await saveK('paykeys')}catch(e){db.paykeys=old;return fail(res,e)}
     PAY.reload();
     return send(res,200,{ok:1,pay:payAdm()});
+  }
+  // Click kabinetidagi «Протестировать» uchun 5 ta toʻlanmagan buyurtma: kassa, oshxona va statistikaga tushmaydi
+  if(u==='/api/admin/pay/click-test'){
+    if(!PAY.clickTest)return send(res,409,{error:'Avval Click kalitlarini saqlang. «Mijozlarga koʻrsatish» belgilanmagan boʻlsin'});
+    const t=Date.now(),made=[];
+    try{for(let i=0;i<5;i++){
+      const o={id:++db.lastId,t,name:'SINOV',phone:'-',addr:'Click sinovi',note:'',pay:'Click',ps:'wait',k:crypto.randomBytes(16).toString('hex'),lg:'uz',tst:1,items:[],sub:5000,fee:0,km:0,total:5000,st:0,tg:null,log:[{k:'new',t}],m:{}};
+      db.orders.push(o);made.push(o);await saveOrder(o);
+    }}catch(e){db.orders=db.orders.filter(x=>x!==made.at(-1));return fail(res,e)}
+    if(SB)sbPut('meta',{lastId:db.lastId}).catch(()=>{});
+    return send(res,200,{ok:1,ids:made.map(o=>o.id),sum:5000});
   }
   // Click: boʻsh qoldirilgan maxfiy kalit oʻzgarmaydi, Payme kalitlariga tegilmaydi
   if(u==='/api/admin/pay/click-keys'){

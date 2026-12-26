@@ -21,7 +21,7 @@ const payText = o => (o.ps === 'paid' ? `TO'LANGAN (${o.pay}): ${o.total} so'm${
   : `To'lov: ${o.pay || 'Naqd'}`);
 
 // conf() — admin paneldan kiritilgan Payme sozlamasi {merchant, key, field, test} yoki null (unda env ishlatiladi)
-// clickConf() — paneldan kiritilgan Click sozlamasi {service, merchant, key} yoki null (unda env ishlatiladi)
+// clickConf() — paneldan kiritilgan Click sozlamasi {service, merchant, key, test} yoki null (unda env ishlatiladi)
 function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null, clickConf = () => null, now = Date.now, log = console }) {
   const v = k => String(env[k] || '').trim();
   const clickCfg = () => clickConf() || { service: v('CLICK_SERVICE_ID'), merchant: v('CLICK_MERCHANT_ID'), key: v('CLICK_SECRET_KEY') };
@@ -85,7 +85,8 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
     if (b.service_id !== C.service || !same(sign, b.sign_string.toLowerCase())) return ck(b, -1, 'SIGN CHECK FAILED!');
     if (!done && b.action !== '0') return ck(b, -3, 'Action not found');
     const o = find(b.merchant_trans_id);
-    if (!o || o.tst) return ck(b, -5, 'User does not exist');
+    // Sinov buyurtmasi faqat Click mijozlarga ochilmagan paytda toʻlanadi (kabinetdagi «Протестировать» uchun)
+    if (!o || (o.tst && !(C.test && o.pay === NAMES.click))) return ck(b, -5, 'User does not exist');
     const bad = Math.abs(Number(b.amount) - o.total) < 0.01 ? null : ck(b, -2, 'Incorrect parameter amount');
     const cancelled = ck(b, -9, 'Transaction cancelled');
     try {
@@ -218,6 +219,6 @@ function createPayments({ env, orders, save, onPaid, onRefund, conf = () => null
 
   // Muddati oʻtgan, toʻlanmagan buyurtmalar
   const expired = () => orders().filter(o => waiting(o) && now() - o.t > (o.tst ? TEST_LIFE : ORDER_LIFE) && !(o.pt || []).some(t => t.st === 1 && now() - t.ct < TX_GRACE));
-  return { get on() { return on; }, get methods() { return methods; }, get test() { return P.test; }, recent, recentClick, reload, links, click, payme, expired, live, find };
+  return { get on() { return on; }, get methods() { return methods; }, get test() { return P.test; }, get clickTest() { return on.click && !!C.test; }, recent, recentClick, reload, links, click, payme, expired, live, find };
 }
 module.exports = { createPayments, waiting, payText, NAMES };

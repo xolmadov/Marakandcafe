@@ -193,7 +193,8 @@ const clickV=ok=>{const p=D.pay,c=p.clickPanel;return `<div class="box"><b>Click
 <label class="l" style="margin-top:8px">MERCHANT ID</label><input id="ckm" value="${esc(c.m)}" inputmode="numeric" autocomplete="off" placeholder="raqam">
 <label class="l" style="margin-top:8px">SECRET KEY</label><input id="ckk" type="password" autocomplete="new-password" placeholder="${c.k?'Saqlangan. Almashtirish uchun yangisini kiriting':'maxfiy kalit'}">
 <label class="chk" style="margin:12px 0"><input type="checkbox" id="ckl" ${c.live?'checked':''}> Mijozlarga koʻrsatish (sinov toʻlovi oʻtgandan keyin belgilang)</label>
-<div><button class="btn p" data-a="clicksave">Kalitlarni saqlash</button> <button class="btn" data-a="payref">Soʻrovlarni yangilash</button></div>
+<div><button class="btn p" data-a="clicksave">Kalitlarni saqlash</button> ${p.click&&c.k&&!c.live?'<button class="btn" data-a="clicktest">Sinov buyurtmalari ochish</button>':''} <button class="btn" data-a="payref">Soʻrovlarni yangilash</button></div>
+<div id="cktr" class="hint" style="margin-top:10px;line-height:1.7"></div>
 <div class="hint" style="margin-top:10px;line-height:1.7"><b>Click'dan kelgan oxirgi soʻrovlar</b><br>${p.clickRecent.map(r=>`${hmT(r.t)} · ${esc(r.m)} #${esc(r.acc)} · ${r.code?'javob: '+r.code:'OK'}`).join('<br>')||'Hali soʻrov kelmagan.'}</div></div>`};
 const payV=ok=>{const p=D.pay,c=p.panel;return `<div class="box"><b>Payme kalitlari</b> ${ok(p.payme,!p.payme?'Ulanmagan':p.test?'Sinov rejimi':'Ishchi rejim')}<div class="hint" style="margin:6px 0 12px">Kalitlar faqat serverda saqlanadi va bu yerda qayta koʻrsatilmaydi. Sinov rejimida Payme mijozlarga koʻrinmaydi, sinov buyurtmalari kassaga tushmaydi.</div>
 <label class="l">Kassa ID</label><input id="pkid" value="${esc(c.id)}" autocomplete="off" spellcheck="false" placeholder="24 ta belgi">
@@ -566,8 +567,9 @@ document.addEventListener('click',e=>{
       if(live&&!D.pay.clickPanel.live&&!confirm('Click mijozlarga koʻrinadigan boʻladi. Sinov toʻlovi oʻtdimi?'))return;
       const r=await api('/api/admin/pay/click-keys',{s:$('cks').value,m:$('ckm').value,k:$('ckk').value,live:live?1:0});
       D.pay=r.pay;view();toast(r.pay.clickPanel.live?'Saqlandi: mijozlarga koʻrinadi':'Saqlandi: mijozlarga hali koʻrinmaydi')}
+    else if(a==='clicktest'){const r=await api('/api/admin/pay/click-test',{});$('cktr').innerHTML=`5 ta sinov buyurtmasi ochildi (3 soat amal qiladi). Click kabinetidagi «Протестировать» oynasiga yozing:<br>Raqamlar: <b>${r.ids.join(', ')}</b><br>Summa: <b>${r.sum}</b> soʻm`}
     else if(a==='paytest'){const r=await api('/api/admin/pay/test',{});$('pktr').innerHTML=`Sinov buyurtmasi ochildi (3 soat amal qiladi).<br>${esc(r.field)}: <b>${r.id}</b><br>Summa: <b>${r.tiyin}</b> tiyin (${fmt(r.sum)})`}
-    else if(a==='payref'){D.pay=(await api('/api/admin/data')).pay;const x=$('pktr').innerHTML;view();$('pktr').innerHTML=x}
+    else if(a==='payref'){D.pay=(await api('/api/admin/data')).pay;const x=$('pktr').innerHTML,y=$('cktr').innerHTML;view();$('pktr').innerHTML=x;$('cktr').innerHTML=y}
     else if(a==='setsave'){const r=await api('/api/admin/settings',{settings:D.settings});D.settings=r.settings;D.ordering=r.ordering;D.ymap=r.ymap;view();toast('Saqlandi')}
     else if(a==='sadd'){D.slides.push({id:Date.now(),a:1,k:'',h:'Yangi *slayd*',p:'',b:'Menyuni koʻrish',l:'#menu',i1:'',i2:'',ic:'',bt:'',bs:''});view()}
     else if(a==='sdel'){if(confirm('Slayd oʻchirilsinmi?')){D.slides.splice(i,1);view()}}
