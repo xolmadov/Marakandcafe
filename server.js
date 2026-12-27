@@ -47,6 +47,7 @@ const stFix=a=>{const t=cfgFull().strFix;return t?ST.apply(a,ST.parse(t).rules):
 // Click kalitlari paneldan kiritilgan boʻlsa, mijozlarga faqat alohida ruxsat berilgach koʻrinadi
 const payMethods=req=>req&&authed(req)?PAY.methods:cfgFull().payOn?PAY.methods.filter(k=>k==='payme'?!PAY.test:!clickHidden()):[];
 // Payme va Click kalitlari paneldan kiritiladi va faqat serverda turadi: panelga ham qaytarilmaydi
+const {createOrderNotify}=require('./order-notify');
 const {createPayNotify,groupId,cleanGroup}=require('./pay-notify');
 const keyIn=x=>typeof x==='string'&&/^[\x21-\x7e]{8,100}$/.test(x.trim())?x.trim():'';
 const cleanPay=x=>{x=x&&typeof x==='object'?x:{};return{id:/^[a-f0-9]{24}$/i.test(x.id||'')?x.id:'',field:/^[\w-]{1,40}$/.test(x.field||'')?x.field:'order_id',tk:keyIn(x.tk),k:keyIn(x.k),live:x.live?1:0,click:cleanClick(x.click),grp:cleanGroup(x.grp)}};
@@ -285,10 +286,8 @@ async function tgSend(o,role){
   (o.m||(o.m={}))[role]={c:chat,i:r.message_id};
   if(o.lat!=null&&!o.ax)await tgCall('sendLocation',{chat_id:chat,latitude:o.lat,longitude:o.lng}).catch(()=>{});
 }
-async function tg(o){
-  if(!tgOn())return false;
-  try{await tgSend(o,'a');return true}catch(e){console.error('Telegram xatosi:',e.message);return false}
-}
+// Yangi buyurtma guruhga tushmasa, bot oʻzi qayta urinadi (order-notify.js)
+const ORDN=createOrderNotify({on:tgOn,send:o=>tgSend(o,'a'),save:o=>saveOrder(o),orders:()=>db.orders,after:o=>renderChats(o)});
 // Bir buyurtma xabarlari ketma-ket yangilanadi (tartib buzilmasligi uchun)
 const rq=new Map();
 const queue=(id,fn)=>{const p=(rq.get(id)||Promise.resolve()).then(fn,fn);rq.set(id,p);const d=()=>{if(rq.get(id)===p)rq.delete(id)};p.then(d,d);return p};
@@ -420,7 +419,7 @@ async function sysCancel(o,by){
 const payAlert=text=>tgOn()?tgCall('sendMessage',{chat_id:CH_A,text}).catch(e=>console.error('Telegram xatosi:',e.message)):null;
 // Buyurtmani admin chatiga va kassaga yuborish: naqd boʻlsa darhol, onlayn boʻlsa toʻlovdan keyin
 async function dispatchOrder(o){
-  try{if(!o.tg){o.tg=await tg(o);await saveOrder(o)}}catch(e){console.error('Buyurtmani yangilash xatosi:',e.message)}
+  try{if(!o.tg)await ORDN.push(o)}catch(e){console.error('Buyurtmani yangilash xatosi:',e.message)}
   if(IK.orders&&!o.ik)await iikoSend(o);
 }
 // Payme toʻlovi haqida toʻlov guruhiga xabar (Payme kassani guruhga oʻzi ulaguncha)
@@ -448,9 +447,9 @@ async function payCancel(o,by){
 }
 async function payExpire(){for(const o of PAY.expired())await sysCancel(o,'Toʻlov muddati tugadi');
   for(const o of db.orders)if(o.tst&&o.ps==='paid'&&o.st<3&&Date.now()-o.t>3*36e5)await sysCancel(o,'Sinov tugadi')}
-// Server toʻlovdan keyin, buyurtma kassaga yetmasdan oʻchib qolgan boʻlsa — davom ettiramiz
+// Server buyurtmadan (naqd) yoki toʻlovdan (onlayn) keyin, buyurtma guruhga yoki kassaga yetmasdan oʻchib qolgan boʻlsa — davom ettiramiz
 async function payRecover(){
-  for(const o of db.orders)if(o.ps==='paid'&&!o.tst&&o.st<2&&(!o.tg&&tgOn()||IK.orders&&(!o.ik||o.ik.st==='wait'))){
+  for(const o of db.orders)if((o.ps==='paid'||!o.ps&&Date.now()-o.t<864e5)&&!o.tst&&o.st<2&&(!o.tg&&tgOn()||IK.orders&&(!o.ik||o.ik.st==='wait'))){
     // Yuborish yarmida uzilgan: kassaga tushgan-tushmagani nomaʼlum, ikki marta yubormaymiz
     if(o.ik&&o.ik.st==='wait'){o.ik={st:'err',t:Date.now(),err:'Server qayta yondi. Kassada tekshiring, tushmagan boʻlsa qayta yuboring'};await saveOrder(o).catch(()=>{});await renderChats(o)}
     await dispatchOrder(o);
@@ -857,7 +856,7 @@ const server=http.createServer(async(req,res)=>{try{
     const x=await closeLate(ids);
     return send(res,200,{ok:!x.failed.length,...x});
   }
-  if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});o.tg=await tg(o);try{await saveOrder(o)}catch(e){return fail(res,e)}return send(res,200,{ok:o.tg})}
+  if(u==='/api/admin/resend'){const o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{error:'Buyurtma topilmadi'});return send(res,200,{ok:await ORDN.push(o)})}
   if(u==='/api/admin/order-reset'){
     // Tartib iiko dagidek boʻladi. iiko ga hech narsa yozilmaydi.
     if(!IK.on)return send(res,400,{error:'iiko ulanmagan'});
@@ -1008,6 +1007,7 @@ async function boot(){
   if(SB)setInterval(()=>sbFetch(`${SB.u}/rest/v1/kv?select=key&limit=1`,{headers:sbh()},1).catch(()=>{}),12*36e5).unref();
   PAY.reload();
   await payExpire();setInterval(()=>payExpire().catch(e=>console.error('Toʻlov muddati:',e.message)),6e4).unref();
+  setInterval(()=>ORDN.retry().catch(e=>console.error('Buyurtmani guruhga qayta yuborish:',e.message)),2000).unref();
   setInterval(()=>PAYG.retry().catch(e=>console.error('Payme guruhi:',e.message)),6e4).unref();
   void payRecover().catch(e=>console.error('Toʻlangan buyurtmani davom ettirish xatosi:',e.message));
   IK.start().catch(e=>console.error('iiko ishga tushmadi:',e.message));
